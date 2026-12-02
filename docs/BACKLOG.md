@@ -143,12 +143,23 @@ getauschtes Video kam nie an. Jetzt merkt sich der Lauf die Suno-Adresse (`libra
 löst ein getauschtes Video nach `artwork.<Datum>.mp4` ab, statt es zu löschen. Für den Altbestand ohne Adresse
 fragt er bei Suno nur die Größe ab (HEAD). Die früheren Fassungen stehen im Mediendialog (Sunos Kachel blättert
 durch sie) und als Quellen im Effektclip-Studio; jede Videokachel hat „als Vorgabe"
-(`library/bewegtbild-vorgabe.json`). Ohne Wahl gilt die Regel: eigenes vor Suno, das jüngste zuerst.
+(`library/bewegtbild-vorgabe.json`). ~~Ohne Wahl gilt die Regel: eigenes vor Suno, das jüngste zuerst.~~
+**Korrigiert 02.12.2026** (Jörg: „keiner gewinnt hinter den Kulissen, es muß eine aktive Wahl geben"): Der
+Effektclip gewann still vor jedem Video, „als Vorgabe" auf Sunos Video konnte nichts ausrichten, und der Dialog
+nannte Sunos Video die Vorgabe, während der Clip lief. Jetzt ist der Clip eine Wahl wie jedes Video; ohne Wahl
+gilt Suno, nur wo Suno kein Video hat, läuft, was da ist (Clip, sonst das jüngste eigene). Was bis dahin still
+lief, hat der Server einmal als Wahl eingetragen (1a, sichtbar unverändert); Clip sichern und Video hochladen
+wählen es (3a).
 `artwork.mp4` wird seither vom Browser nachgefragt statt ein Jahr behalten.
 
 Gefunden beim Test an den zehn neuesten Titeln: „Nur Melanin" — der Tresor hatte ein 11,8-MB-Video, Suno zeigt
 den eigenen Export „Es ist nur Melanin — Effektclip.mp4" (5 308 253 Bytes, byte-gleich mit der Datei im
 Downloads-Ordner).
+
+### Mediendialog auf dem Handy zu eng (gesehen, 02.12.2026)
+Bei 375 px Breite werden die Kacheln der rechten Seite (eigenes Bewegtbild, Effektclip) auf rund 20 px
+zusammengedrückt; „bearbeiten" und „als Vorgabe" passen nicht hinein. Bestand schon vor der Vorgabe. Am
+Schreibtisch passt alles (gemessen: jedes Wort ganz). Die drei Spalten müssten auf dem Handy untereinander.
 
 ### Covers folgen Suno nicht (entschieden, 26.11.2026 — nach den Videos)
 Derselbe Fehler wie beim Video-Artwork, gefunden beim Bau der Video-Synchronisation: `bin/sammeln.js` meldet

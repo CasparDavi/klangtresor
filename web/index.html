@@ -1331,6 +1331,10 @@ body.medienlauf .bildwartet::after{content:'';position:absolute;inset:0;pointer-
 .capkachel:has(.capfuss) .capzeichen.suno{bottom:29px}
 .capkachel .capfuss .vorg[data-tun=""]{cursor:default}
 .capkachel .capfuss .vorg[data-tun=""]:hover{background:none;color:var(--akzent)}
+/* Drei im Fuss (Effektclip, 02.12.2026: Vorgabe, bearbeiten, Kreuz): dieselbe feine Linie zwischen den Woertern
+   wie vor dem Kreuz, und eine Stufe kleiner, damit jedes Wort ganz bleibt. */
+.capkachel .capfuss .weg + .weg:not(.klein){border-left:1px solid rgba(255,255,255,.18)}
+.capkachel .capfuss:has(> .weg:nth-child(3)) .weg:not(.klein){font-size:11px;white-space:nowrap}
 .capkachelname{font-size:12px;color:var(--schwach);margin-top:3px}
 /* Regel 21: Schliessen-Knopf rund mit Rand, flex-zentriertes Kreuz, Druck spuerbar. Die Form
    kommt aus der Sammelregel des Hauses (Zeile ~360), hier nur Platz und Groesse. */
@@ -14822,16 +14826,19 @@ function hatBewegtbild(s){
 /* Und ob es ein EIGENES ist - fuer alles, was das benennen will. Eine gewaehlte Vorgabe sagt es genauer. */
 function istEigenesBewegtbild(s){
   if (!s) return false;
-  const v = vorgabeAdresse(s.id) && bewegtVorgabe(s.id);
-  if (v) return v.startsWith('eigen');
-  return !!(_eigenArt && _eigenArt[s.id] && _eigenArt[s.id].video);
+  const k = bewegtGilt(s.id);
+  return !!k && (k === 'clip' || k.startsWith('eigen'));
 }
 /* FRUEHERE SUNO-FASSUNGEN UND DIE VORGABE (Caspar_D, 26.11.2026: „Suno ist der Stand, den ich im Tresor aktuell
    sehen will, es sei denn, ich setze mich bewusst darueber hinweg. Ein anderes Video als das aktuelle ist meine
    Entscheidung."). Tauscht Suno ein Video, loest bin/laden.js das alte nach artwork.<Datum>.mp4 ab; der Server
-   meldet sie als frueher: [Datum, ...], aelteste zuerst. Ohne Wahl gilt die Regel (eigenes vor Suno, das juengste
-   eigene zuerst). Die Wahl im Mediendialog heisst 'suno' (Sunos jeweils aktuelles), 'eigen<n>' oder
-   'frueher:<Datum>' und gilt nur, solange es das Gewaehlte gibt - sonst wieder die Regel. */
+   meldet sie als frueher: [Datum, ...], aelteste zuerst.
+   KEINER GEWINNT HINTER DEN KULISSEN (Caspar_D, 02.12.2026: „es muß eine aktive Wahl geben"). Bis dahin galt
+   still „Effektclip vor eigenem Video vor Suno" - ein „als Vorgabe" auf Sunos Video konnte gegen den Clip gar
+   nicht gewinnen, und der Dialog nannte Sunos Video die Vorgabe, waehrend der Clip lief. Jetzt: ohne Wahl gilt
+   Sunos aktuelles Video; nur wo Suno keines hat, laeuft, was da ist (Clip, sonst das juengste eigene). Die Wahl
+   heisst 'suno', 'clip', 'eigen<n>' oder 'frueher:<Datum>' und gilt, solange es das Gewaehlte gibt. Was bis
+   zum 02.12. still lief, hat der Server einmal als Wahl eingetragen; Clip sichern und Video hochladen waehlen. */
 /* SUNOS AKTUELLES VIDEO. Bis zum 26.11.2026 lieferte der Server artwork.mp4 mit einem Jahr Gueltigkeit aus
    („kommt von Suno und aendert sich nie"); seit bin/laden.js Suno folgt, fragt der Browser nach. Was schon mit
    einem Jahr im Vorrat liegt, fragt aber nie - darum einmal eine neue Adresse (?r=...). Danach genuegt die Regel
@@ -14849,12 +14856,22 @@ function bewegtAdresse(id, k){
   return null;
 }
 const vorgabeAdresse = (id) => { const v = bewegtVorgabe(id); return v ? bewegtAdresse(id, v) : null; };
+/* Die Wahl, wenn es das Gewaehlte noch gibt - der Clip hat keine Adresse, er wird gemalt. */
+function vorgabeGueltig(id){
+  const v = bewegtVorgabe(id); if (!v) return null;
+  if (v === 'clip') return hatEffektclip(song(id)) ? v : null;
+  return bewegtAdresse(id, v) ? v : null;
+}
 /* Was ohne Wahl gilt - derselbe Schluessel, damit der Mediendialog es markieren kann. */
 function bewegtRegel(id){
-  const nr = eigenVideoNr(id); if (nr) return 'eigen' + nr;
-  const s = song(id); return s && s.videoCoverUrl ? 'suno' : null;
+  const s = song(id); if (!s) return null;
+  if (s.videoCoverUrl) return 'suno';
+  if (hatEffektclip(s)) return 'clip';
+  const nr = eigenVideoNr(id); return nr ? 'eigen' + nr : null;
 }
-const bewegtGilt = (id) => vorgabeAdresse(id) ? bewegtVorgabe(id) : bewegtRegel(id);
+const bewegtGilt = (id) => vorgabeGueltig(id) || bewegtRegel(id);
+/* Malt die App den Clip, oder laeuft ein Video? Die eine Frage fuer Kachel, Ueberfahren und Buehne. */
+const clipGilt = (s) => !!s && !s.fremd && bewegtGilt(s.id) === 'clip';
 /* Das Datum einer frueheren Fassung lesbar: 2026-11-26(-2) -> 26.11.2026 in der Schreibweise der Sprache */
 function fruehDatum(st){
   const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(st || ''); if (!m) return st || '';
@@ -14883,7 +14900,7 @@ function eigenVideoNr(id){
   return l[l.length - 1];
 }
 function artworkVideo(id){
-  const gewaehlt = vorgabeAdresse(id); if (gewaehlt) return gewaehlt;
+  const k = bewegtGilt(id), gilt = k && k !== 'clip' ? bewegtAdresse(id, k) : null; if (gilt) return gilt;
   const nr = eigenVideoNr(id);
   return nr ? '/media/' + id + '/' + eigenVideoName(nr) : sunoVideoAdresse(id);
 }
@@ -15114,7 +15131,7 @@ function markieren(){
     // Der laufende Song zeigt sein bewegtes Artwork dauerhaft.
     // Auf dem iPhone gibt es kein Überfahren mit der Maus - so
     // bekommst du die Videos dort trotzdem zu sehen.
-    if (dieser && hatEffektclip(s)) { bewegtAus(k); clipAn(k, s.id); }
+    if (dieser && clipGilt(s)) { bewegtAus(k); clipAn(k, s.id); }
     else {
       clipAus(k);
       if (dieser && hatBewegtbild(s)) bewegtAn(k, s.id);
@@ -22028,7 +22045,7 @@ function capAuf(id){
      wenn es gewaehlt ist (ein Klick hebt die Wahl auf, dann gilt wieder die Regel), ohne, wenn die Regel es
      bestimmt. Auf jedem anderen: „als Vorgabe". */
   const vorgabeKnopf = (k) => {
-    const gilt = bewegtGilt(id) === k, gewaehlt = gilt && !!vorgabeAdresse(id);
+    const gilt = bewegtGilt(id) === k, gewaehlt = gilt && !!vorgabeGueltig(id);
     return `<span class="weg vorg${gilt ? ' gilt' : ''}" data-vorgabe="${esc(k)}" data-tun="${gewaehlt ? 'aufheben' : gilt ? '' : 'setzen'}"`
       + ` title="${esc(t(gewaehlt ? 'cap.vorgabe.gewaehlt.titel' : gilt ? 'cap.vorgabe.regel.titel' : 'cap.vorgabe.setzen.titel'))}">`
       + `${t(gilt ? 'cap.vorgabe' : 'cap.vorgabe.setzen')}${gewaehlt ? ' ✓' : ''}</span>`;
@@ -22043,7 +22060,7 @@ function capAuf(id){
       _eigenArt[id] = _eigenArt[id] || {};
       if (tun === 'setzen') _eigenArt[id].vorgabe = b.dataset.vorgabe; else delete _eigenArt[id].vorgabe;
       if (!Object.keys(_eigenArt[id]).length) delete _eigenArt[id];
-      artZeichnen(); zeichnen();
+      artZeichnen(); studioZeichnen(); zeichnen();
     } catch (err) {}
   });
   /* Sunos Kachel: das aktuelle Video, dann die frueheren, juengste zuerst. Ohne Video bleibt das Titelbild
@@ -22215,6 +22232,7 @@ function capAuf(id){
       _eigenArt = _eigenArt || {};
       _eigenArt[id] = Object.assign({}, _eigenArt[id], { [art]: true });
       if (art === 'ton' && d.datei) _eigenArt[id].tonDatei = d.datei;
+      if (d.vorgabe) _eigenArt[id].vorgabe = d.vorgabe;      /* hochgeladen heisst gewaehlt (der Server hat es vermerkt) */
       if (art === 'video'){
         const l = (_eigenArt[id].videos || []).slice();
         if (d.nr && !l.includes(d.nr)) l.push(d.nr); l.sort((x, y) => x - y);
@@ -22257,9 +22275,9 @@ function capAuf(id){
   const studioFeld = c.querySelector('#capartstudio');
   const studioNach = (was) => {
     _eigenArt = _eigenArt || {};
-    if (was === 'gesichert') _eigenArt[id] = Object.assign({}, _eigenArt[id], { effekt: true });
+    if (was === 'gesichert') _eigenArt[id] = Object.assign({}, _eigenArt[id], { effekt: true, vorgabe: 'clip' });   /* gesichert heisst gewaehlt */
     else if (was === 'geloest' && _eigenArt[id]) { delete _eigenArt[id].effekt; if (!Object.keys(_eigenArt[id]).length) delete _eigenArt[id]; }
-    studioZeichnen(); zeichnen();
+    artZeichnen(); studioZeichnen(); zeichnen();
   };
   const studioZeichnen = () => {
     if (!studioFeld) return;
@@ -22272,6 +22290,7 @@ function capAuf(id){
        Kachel malt (clipAn); ein zweiter waere eine zweite Wahrheit. */
     studioFeld.innerHTML = hatE
       ? `<div class="capartclip"></div><div class="capfuss">`
+        + (eingefroren ? '' : vorgabeKnopf('clip'))
         + `<span class="weg" data-tu="oeffnen">${t('cap.bearbeiten')}</span>`
         + (eingefroren ? '' : `<span class="weg klein" data-tu="weg" title="${esc(t('cap.effekt_weg'))}">✕</span>`)
         + `</div>`
@@ -22279,7 +22298,7 @@ function capAuf(id){
          : `<img src="/media/${id}/cover.jpg" alt="" onerror="this.remove()">`
            + `<div class="schatten"></div><span class="capzeichen plus">+</span>`);
     if (hatE){ const kasten = studioFeld.querySelector('.capartclip');
-      if (kasten) clipAn(kasten, id); }
+      if (kasten) clipAn(kasten, id); vorgabeKnoepfe(studioFeld); }
     const oe = studioFeld.querySelector('[data-tu="oeffnen"]');
     if (oe) oe.onclick = (ev) => { ev.stopPropagation(); studioOeffnen(id, studioNach); };
     const wg = studioFeld.querySelector('[data-tu="weg"]');
@@ -24673,9 +24692,9 @@ function bewegtbilder(s){
   if (s.videoCoverUrl) L.push({ k: 'suno', name: 'Bewegtbild (Suno)', url: sunoVideoAdresse(s.id) });
   for (const st of [...fruehereFassungen(s.id)].reverse())
     L.push({ k: 'frueher:' + st, name: t('bewegt.frueher', { datum: fruehDatum(st) }), url: '/media/' + s.id + '/artwork.' + st + '.mp4' });
-  /* Die gewaehlte Vorgabe steht vorn (nach dem Effektclip, der Vorrang vor jedem Video hat) - sie laeuft zuerst. */
-  const v = vorgabeAdresse(s.id) && bewegtVorgabe(s.id), i = v ? L.findIndex(x => x.k === v) : -1;
-  if (i > 0){ const [x] = L.splice(i, 1); L.splice(L[0] && L[0].k === 'clip' ? 1 : 0, 0, x); }
+  /* Was gilt, steht vorn - es laeuft zuerst. Die anderen folgen in der festen Reihe. */
+  const v = bewegtGilt(s.id), i = v ? L.findIndex(x => x.k === v) : -1;
+  if (i > 0){ const [x] = L.splice(i, 1); L.unshift(x); }
   return L;
 }
 /* Wechselpunkte fuer "alle": die Abschnittsgrenzen der Analyse; sonst jeder achte Taktanfang. */
@@ -32110,7 +32129,7 @@ $('raster').addEventListener('mouseover', (e)=>{
   const k = e.target.closest('.karte');
   if (!k || k.contains(e.relatedTarget)) return;
   const s = song(k.dataset.id);
-  if (hatEffektclip(s)) clipAn(k, s.id);
+  if (clipGilt(s)) clipAn(k, s.id);
   else if (hatBewegtbild(s)) bewegtAn(k, s.id);
 });
 $('raster').addEventListener('mouseout', (e)=>{

@@ -4738,13 +4738,18 @@ const EXPORT_LAUF = path.join(WURZEL, 'library', 'export-lauf.json');
     return aus;
   };
   /* FRUEHERE SUNO-FASSUNGEN UND DIE VORGABE (Caspar_D, 26.11.2026). bin/laden.js loest ein Video, das Suno
-     getauscht hat, nach artwork.<Datum>.mp4 ab, statt es zu loeschen. Welches Bewegtbild ein Titel zeigt,
-     ist eine Regel (eigenes vor Suno, das juengste eigene zuerst); wer sich bewusst darueber hinwegsetzt,
-     waehlt im Mediendialog eine Vorgabe: 'suno' (Sunos aktuelles), 'eigen<n>' oder 'frueher:<Datum>'.
+     getauscht hat, nach artwork.<Datum>.mp4 ab, statt es zu loeschen.
+     KEINER GEWINNT HINTER DEN KULISSEN (Caspar_D, 02.12.2026: „es muß eine aktive Wahl geben"). Ohne Wahl
+     zeigt ein Titel Sunos aktuelles Video; nur wo Suno keines hat, laeuft, was da ist (Clip, sonst das
+     juengste eigene). Alles andere ist eine Vorgabe aus dem Mediendialog: 'suno', 'clip', 'eigen<n>' oder
+     'frueher:<Datum>'. Bis zum 02.12.2026 galt still „Clip vor eigenem vor Suno" - was damals lief, wurde
+     einmal als Wahl eingetragen (_uebernommen), sichtbar aenderte sich nichts. Wer einen Clip sichert oder
+     ein Video hochlaedt, waehlt es damit (Caspar_D: 3a).
      Gemerkt in library/bewegtbild-vorgabe.json - eine Datei fuer alle Titel, nicht eine je Titel (auf der
      Arbeitsplatte belegt jede Datei einen 1-MB-Block). */
   const VORGABE_DATEI = path.join(WURZEL, 'library', 'bewegtbild-vorgabe.json');
   const vorgabenLesen = () => { try { return JSON.parse(fs.readFileSync(VORGABE_DATEI, 'utf8')) || {}; } catch (e) { return {}; } };
+  const vorgabenSichern = (v) => { const z = VORGABE_DATEI + '.neu'; fs.writeFileSync(z, JSON.stringify(v, null, 1)); fs.renameSync(z, VORGABE_DATEI); };
   const FRUEHER = /^artwork\.(\d{4}-\d{2}-\d{2}(?:-\d+)?)\.mp4$/;
   if (p === '/api/eigen-artwork') {
     const raus = {}, vorgaben = vorgabenLesen();
@@ -4794,6 +4799,16 @@ const EXPORT_LAUF = path.join(WURZEL, 'library', 'export-lauf.json');
         h[liste] = (h[liste] || []); if (!h[liste].includes(nr)) h[liste].push(nr); h[liste].sort((x, y) => x - y);
       }
     }
+    /* Einmal: was bis zum 02.12.2026 still lief, wird zur Wahl - Clip vor eigenem (so lief es). */
+    if (!vorgaben._uebernommen) {
+      for (const [d, h] of Object.entries(raus)) {
+        if (vorgaben[d] || !(h.effekt || h.video)) continue;
+        vorgaben[d] = h.effekt ? 'clip' : 'eigen' + ((h.videos && h.videos.length) ? h.videos[h.videos.length - 1] : 1);
+        h.vorgabe = vorgaben[d];
+      }
+      vorgaben._uebernommen = new Date().toISOString().slice(0, 10);
+      try { vorgabenSichern(vorgaben); } catch (e) {}
+    }
     return jsonAntwort(res, { songs: raus, anzahl: Object.keys(raus).length });
   }
 
@@ -4814,13 +4829,12 @@ const EXPORT_LAUF = path.join(WURZEL, 'library', 'export-lauf.json');
   if (p.startsWith('/api/bewegtbild-vorgabe/') && (req.method === 'PUT' || req.method === 'DELETE')) {
     const id = p.slice('/api/bewegtbild-vorgabe/'.length);
     if (!/^[A-Za-z0-9._-]+$/.test(id) || !sicherer(SONGS, id)) return jsonAntwort(res, { ok: false, grund: 'Ungültige Kennung.' }, 400);
-    const sichern = (v) => { const z = VORGABE_DATEI + '.neu'; fs.writeFileSync(z, JSON.stringify(v, null, 1)); fs.renameSync(z, VORGABE_DATEI); };
-    if (req.method === 'DELETE') { const v = vorgabenLesen(); delete v[id]; sichern(v); return jsonAntwort(res, { ok: true }); }
+    if (req.method === 'DELETE') { const v = vorgabenLesen(); delete v[id]; vorgabenSichern(v); return jsonAntwort(res, { ok: true }); }
     let rumpf = ''; req.on('data', (c) => { rumpf += c; if (rumpf.length > 1000) req.destroy(); });
     req.on('end', () => {
       let k = ''; try { k = String(JSON.parse(rumpf).k || ''); } catch (e) {}
-      if (!/^(suno|eigen\d{1,3}|frueher:\d{4}-\d{2}-\d{2}(-\d+)?)$/.test(k)) return jsonAntwort(res, { ok: false, grund: 'Unbekannte Vorgabe.' }, 400);
-      const v = vorgabenLesen(); v[id] = k; sichern(v);
+      if (!/^(suno|clip|eigen\d{1,3}|frueher:\d{4}-\d{2}-\d{2}(-\d+)?)$/.test(k)) return jsonAntwort(res, { ok: false, grund: 'Unbekannte Vorgabe.' }, 400);
+      const v = vorgabenLesen(); v[id] = k; vorgabenSichern(v);
       jsonAntwort(res, { ok: true, vorgabe: k });
     });
     return;
@@ -4953,7 +4967,10 @@ const EXPORT_LAUF = path.join(WURZEL, 'library', 'export-lauf.json');
         }
         const nrM = /^eigen(?:-(\d+))?\.(mp4|jpg)$/.exec(name);
         const nr = nrM ? (nrM[1] ? parseInt(nrM[1], 10) : 1) : undefined;
-        antworte({ ok: true, datei: name, bytes: gross, nr });
+        /* Ein gesicherter Clip, ein hochgeladenes Video: damit gewaehlt (Caspar_D, 02.12.2026: 3a). */
+        const vorgabe = name === 'eigen-effekt.json' ? 'clip' : (nrM && nrM[2] === 'mp4') ? 'eigen' + nr : null;
+        if (vorgabe) { try { const v = vorgabenLesen(); v[id] = vorgabe; vorgabenSichern(v); } catch (e) {} }
+        antworte({ ok: true, datei: name, bytes: gross, nr, vorgabe: vorgabe || undefined });
       };
       /* Erst nach 'close' entscheiden, nicht im Rueckruf von end(): Erst
          dann steht fest, ob wirklich jedes Byte auf der Platte ist. Eine
