@@ -10416,3 +10416,11 @@ Installationen vor **1.0.73**.
   Schlagwörter setzen, gegenseitige Verweise mit der KlangFeder, Werbewege)
   warten auf Caspar_Ds Wort. Die Frage, ob awesome-selfhosted offenen Code
   verlangt, ist beantwortet: ja, und wir haben ihn (MIT).
+
+# 30.11.2026 — liegt uncommittet, kommt mit der nächsten größeren Aktion
+
+**`bin/gesundheit.js`**: Die Verbindungsprüfung fragt Sunos Lyric-Videos nicht mehr ab (alle 281
+gesperrt, 403, auch freigeschaltete; KlangTresor lädt sie ohnehin nicht). Die Zeile „Speicher für
+Bewegtbilder" prüft jetzt eine Adresse aus `library/artwork-quellen.json`. Caspar_D: *„nimm die
+abfrage für die lyrics videos raus, die will eh keiner"* — und zum Release: *„nicht deswegen, später
+bei der nächsten grösseren aktion"*. Also mit dem nächsten Commit mitnehmen, kein eigenes Release.

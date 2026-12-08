@@ -23,7 +23,13 @@
      studio-api.prod.suno.com/api/profiles/...   community-profile/-hirsch
      studio-api-prod.suno.com/api/gen/.../comments  reaktionen.js
      cdn2.suno.ai/<bildUrl aus dem Katalog>      wiederherstellen.js (Bilder)
-     cdn1.suno.ai/<videoUrl aus dem Katalog>     wiederherstellen.js (Videos)
+     cdn1.suno.ai/video_upload_...               laden.js (Bewegtbilder, aus
+                                                 artwork-quellen.json)
+
+   Sunos eigene Lyric-Videos (videoUrl im Katalog) werden nicht mehr
+   geprüft: seit spätestens 30.11.2026 sind alle 281 gesperrt (403),
+   auch freigeschaltete, und KlangTresor lädt sie ohnehin nicht
+   (nur mit laden.js --mit-lyricvideo). Jörg: „die will eh keiner“.
 
    GET statt HEAD: Sunos CDN beantwortet HEAD mit 403, GET mit
    Range: bytes=0-0 aber mit 206 (gemessen 29.08.2026). Ein
@@ -92,7 +98,13 @@ async function code(url, mitRange) {
   const eigene = katalog ? Object.values(katalog.songs).filter(s => !s.fremd) : [];
   const handle = (katalog && katalog.profil && katalog.profil.handle) || 'caspar_d';
   const mitBild = eigene.find(s => s.bildUrl && s.bildUrl.startsWith('http'));
-  const mitVideo = eigene.find(s => s.videoUrl && s.videoUrl.startsWith('http'));
+  /* Das Bewegtbild, das der Ladelauf wirklich holt - nicht das Lyric-Video. */
+  let mitVideo = null;
+  try {
+    const quellen = JSON.parse(fs.readFileSync(path.join(LIB, 'artwork-quellen.json'), 'utf8'));
+    const url = Object.values(quellen).find(u => typeof u === 'string' && u.startsWith('http'));
+    if (url) mitVideo = { videoUrl: url };
+  } catch (e) {}
   const irgendeine = eigene.find(s => s.id);
 
   const alteAudio = eigene.find(s => (s.audioUrl || '').startsWith('http') && !(s.audioUrl || '').includes('/api/forbidden'));

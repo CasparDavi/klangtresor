@@ -264,6 +264,10 @@ const code = [
      ohne Adresse - "dead link auf die Cover" (Caspar_D, 09.09.2026).
      Jeder Titel traegt seine Bildadresse im Stamm (CDN oder relativ). */
   "function artworkBild(id){ const s = song(id); return (s && s.bild) || ''; }",
+  /* Die Stufe der Sternbilder (Bildleiter, 26.11.2026) - kam damals nicht mit, und der Export meldete
+     am 08.12. "der Ausschnitt greift ins Leere". Hier gibt es keinen Server, der Stufen rechnet; die
+     Konstante wird nur gelesen, wenn ein Titel kein eingebettetes Bild traegt. */
+  konstante(/const STERN_STUFE = [^\n]*;/),
   'function rabenmagieAnwenden(){}',
   'function sunoHandle(){ return ' + JSON.stringify(String((konfig && konfig.handle) || '')) + '; }',
   /* Dieselbe Runde, zweiter Fund - erst im Browser, nicht in der
