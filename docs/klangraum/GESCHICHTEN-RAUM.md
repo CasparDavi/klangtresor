@@ -592,3 +592,39 @@ ohne Bezahl-Modell — HANDLUNGSBEDARF".
 
 
 ---
+
+### Kondensat-Fassung 3 verworfen (Messung der KlangFeder, 26.11.2026)
+
+Die KlangFeder hat eine dritte Kondensat-Fassung entworfen: Leitvokabular über den ganzen Bestand (dasselbe
+Wort für dasselbe Thema), zehn Substantive in festen Fächern (`gemeintes 3 · bild 3 · welt 2 · bewegung 2`),
+das Kondensat nach der Analyse statt davor. 284 Texte mit Opus 5.5, 837 verschiedene Wörter auf 2 840 Plätzen
+(29 % gegen 69,5 % bei Fassung 2).
+
+**Caspar_D am Bild, 26.11.2026:** „die trennung ist besser und schlechter, insgesamt keine klarere
+Clusterung." Die Messung über denselben Eichkasten (`docs/eichkasten/messlauf.js`, rein lesend) bestätigt das —
+z gegen den Untergrund, F3 gegen F2:
+
+| Sprosse | F3 | F2 |
+|---|---|---|
+| Übersetzungen | **2,88** | 2,80 |
+| Gegenüber | 1,94 | **2,31** |
+| Ahnheim | 2,04 | **2,52** |
+| Lea-Serie | 0,77 | **1,27** |
+| Essen & Trinken | 0,20 | **0,94** |
+| Gute Laune ↔ Lea (Kreuz) | +0,77 | **−0,10** |
+| Untergrund | 0,566 | **0,476** |
+
+Gewonnen hat nur die Übersetzungssprosse, und das knapp (der Erlkönig steht jetzt auf Rang 1, Lakritz fällt
+auf Rang 33). Alle Werkgruppen verlieren, und der **Untergrund steigt** — die Lieder rücken insgesamt
+zusammen, nicht auseinander. Am deutlichsten im Kreuz: mit F2 lagen Gute Laune und Lea getrennt (−0,10), mit
+F3 fallen sie zusammen (+0,77). Genau das, was die Bilanz dieses Tages als Falle benannt hat: „Eine
+Gruppierung allein auf Kondensat-Vektoren wird Gute Laune in Lea hineinlegen."
+
+Ursache nach Einschätzung der KlangFeder: das **zu starke Leitvokabular**, nicht die Fächer — eine Einbettung
+einzelner Fächer rettet die Gruppen nicht. Wer allen Liedern für dasselbe Thema dasselbe Wort gibt, nimmt dem
+Raum genau die Unterschiede, von denen er lebt.
+
+**Folge:** Fassung 3 wird NICHT Regeltext in `bin/kondensat-prompt.js`; Fassung 2 bleibt. Die Kondensate
+liegen im Archiv unter dem Schlüssel `opus-f3-entwurf` (286 Lieder, `bin/kondensate-sammeln.js`, 26.11.2026)
+und bleiben dort — als Messmaterial, nicht als Grundlage. Die Ortsbegriffe lesen weiter die Reihe
+`opus-f2-gesamt → opus → opus-gesamt`.
