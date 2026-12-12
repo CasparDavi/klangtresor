@@ -110,6 +110,10 @@ function takt(schlaege) {
      is_max_mode                          -> Max Mode           (nur „an" wird gespeichert)
      is_mumble / make_instrumental        -> Gesangsart (Mumble, Instrumental)
      persona_id                           -> Persona
+     task/type „upsample"                 -> Remaster; variation_category („subtle"/„normal") ist seine Staerke.
+                                             Caspar_D, 12.12.2026: Remaster „hat man frueher gemacht", um die
+                                             Nahtstellen aus bearbeiteten Dateien zu glaetten. Aeltere Remaster
+                                             tragen keine Staerke (21 von 35).
    Was fehlt, bleibt leer - auch wo Suno selbst eine Vorgabe zeigt (50/50/25 %, Variety „Default" bei v6): dass
    der Regler auf der Vorgabe stand, ist naheliegend, aber nicht belegt. Nicht gespeichert werden bei Suno die
    Wunschdauer (gen_duration) und das Stimmgeschlecht (vocal_gender) - in keinem der eigenen Titel vorhanden;
@@ -129,6 +133,7 @@ function einstellungen(rohdaten) {
     maxMode: m.is_max_mode ? true : undefined,
     gesang: m.is_mumble ? "mumble" : m.make_instrumental ? "instrumental" : undefined,
     persona: m.persona_id || undefined,
+    remaster: (m.task === "upsample" || m.type === "upsample") ? (m.variation_category || true) : undefined,
     dauerWunsch: typeof m.gen_duration === "number" ? m.gen_duration : undefined,
     stimme: g === "m" || g === "male" ? "male" : g === "f" || g === "female" ? "female" : undefined,
   };
