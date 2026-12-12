@@ -101,6 +101,41 @@ function takt(schlaege) {
            schlagS, taktS: 4 * schlagS };
 }
 
+/* SUNOS EINSTELLUNGEN BEIM ERSTELLEN, benannt (12.12.2026; ein Nutzer wollte sie an seine KI geben). Die
+   Zuordnung stammt aus Sunos eigener Seite (Detailansicht und Erklaertexte der Regler, gelesen am 12.12.2026):
+     control_sliders.weirdness_constraint -> Weirdness          (0..1, gezeigt als Prozent)
+     control_sliders.style_weight         -> Style Influence    (0..1)
+     control_sliders.audio_weight         -> Audio Influence    (0..1; hochgeladener Ton oder Persona)
+     control_sliders.aug_creativity       -> Variety            (Stufe 0..4: Off, Normal, High, Extra, Max; erst ab v6)
+     is_max_mode                          -> Max Mode           (nur „an" wird gespeichert)
+     is_mumble / make_instrumental        -> Gesangsart (Mumble, Instrumental)
+     persona_id                           -> Persona
+   Was fehlt, bleibt leer - auch wo Suno selbst eine Vorgabe zeigt (50/50/25 %, Variety „Default" bei v6): dass
+   der Regler auf der Vorgabe stand, ist naheliegend, aber nicht belegt. Nicht gespeichert werden bei Suno die
+   Wunschdauer (gen_duration) und das Stimmgeschlecht (vocal_gender) - in keinem der eigenen Titel vorhanden;
+   kaemen sie, werden sie mitgenommen. vox_render_mode („strict"/„beautified") ist in Sunos Seite nirgends
+   benannt und bleibt darum draussen. */
+const VARIETY = ["Off", "Normal", "High", "Extra", "Max"];
+function einstellungen(rohdaten) {
+  const m = rohdaten && rohdaten.metadata; if (!m) return null;
+  const cs = m.control_sliders || {};
+  const pz = (v) => typeof v === "number" ? Math.round(v * 100) : undefined;
+  const g = m.vocal_gender;
+  const e = {
+    weirdness: pz(cs.weirdness_constraint),
+    stilEinfluss: pz(cs.style_weight),
+    tonEinfluss: pz(cs.audio_weight),
+    variety: typeof cs.aug_creativity === "number" ? VARIETY[cs.aug_creativity] : undefined,
+    maxMode: m.is_max_mode ? true : undefined,
+    gesang: m.is_mumble ? "mumble" : m.make_instrumental ? "instrumental" : undefined,
+    persona: m.persona_id || undefined,
+    dauerWunsch: typeof m.gen_duration === "number" ? m.gen_duration : undefined,
+    stimme: g === "m" || g === "male" ? "male" : g === "f" || g === "female" ? "female" : undefined,
+  };
+  for (const k of Object.keys(e)) if (e[k] === undefined) delete e[k];
+  return Object.keys(e).length ? e : null;
+}
+
 function schlank(s) {
   /* Die grossen Reihen bleiben draussen - das Raster braucht sie nicht.
      Dafuer je ein Merker, ob sie da sind: Danach entscheidet das
@@ -122,6 +157,7 @@ function schlank(s) {
      das Raster ist (90-%-Abweichung); ueber 0,09 ist es kein Taktstueck. */
   const t = takt(schlaege);
   if (t){ rest.taktBpm = t.bpm; rest.taktFest = t.fest; }
+  const ein = einstellungen(rohdaten); if (ein) rest.einstellungen = ein;
   rest.hatAbschnitte = !!(abschnitte && abschnitte.state === 'complete');
   rest.hatWellenStufen = !!(wellenStufen && wellenStufen.length);
   rest.hatV3 = !!(worteV3 && worteV3.length);
@@ -225,4 +261,4 @@ function v3ZuWorten(d) {
   return aus;
 }
 
-module.exports = { lesen, schreiben, schlank, takt, v3ZuWorten, KATALOG, BACKUP };
+module.exports = { lesen, schreiben, schlank, takt, einstellungen, v3ZuWorten, KATALOG, BACKUP };

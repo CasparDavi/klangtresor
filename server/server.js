@@ -4670,10 +4670,14 @@ const EXPORT_LAUF = path.join(WURZEL, 'library', 'export-lauf.json');
     const k = katalogHolen();
     const s = k && k.songs[id];
     if (!s) { res.writeHead(404); return res.end('Unbekannter Song'); }
-    /* Das Tempo aus Sunos Schlagzeiten rechnet K.schlank fuer die Liste; hier reist es mit, damit wer einen
-       einzelnen Titel fragt (die KlangFeder, 12.12.2026), nicht die ganze Liste holen muss. */
+    /* Das Tempo aus Sunos Schlagzeiten und Sunos benannte Einstellungen rechnet K.schlank fuer die Liste; hier
+       reisen sie mit, damit wer einen einzelnen Titel fragt (die KlangFeder, 12.12.2026), nicht die ganze Liste
+       holen muss. */
     const sl = schlankeListe && schlankeListe.find(x => x.id === id);
-    return jsonAntwort(res, sl && sl.taktBpm ? { ...s, taktBpm: sl.taktBpm, taktFest: sl.taktFest } : s);
+    const dazu = {};
+    if (sl && sl.taktBpm) { dazu.taktBpm = sl.taktBpm; dazu.taktFest = sl.taktFest; }
+    if (sl && sl.einstellungen) dazu.einstellungen = sl.einstellungen;
+    return jsonAntwort(res, Object.keys(dazu).length ? { ...s, ...dazu } : s);
   }
 
   /* Profilbild. Es gehört dem Konto, nicht dem Programm, und liegt
