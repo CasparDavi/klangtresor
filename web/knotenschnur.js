@@ -620,6 +620,9 @@
       + '<div class="ks-kopf">' + esc(T('schnur.leg.abschnitte')) + '</div>' + abschnitte
       + '<div class="ks-kopf">' + esc(T('schnur.leg.knoten')) + '</div>' + knoten
       + '<p class="ks-fuss">' + esc(T('schnur.leg.herkunft', { zeit: zahl.zeit, silben: zahl.silben, ohne: zahl.ohne })) + '</p>'
+      /* Der Lichtschein (12.12.2026): stand nur im Tooltip der Raumwahl, den es auf Handy und Tablet nicht gibt -
+         ein Nutzer raetselte, was der leuchtende Ring bedeutet. */
+      + '<p class="ks-fuss">' + esc(T(material === 'glas' ? 'schnur.leg.licht_glas' : 'schnur.leg.licht')) + '</p>'
       + '<p class="ks-fuss">' + esc(T('schnur.leg.bedienung')) + '</p></div>';
   }
 

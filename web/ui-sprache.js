@@ -284,6 +284,8 @@
     ['schnur.leg.bruecke', 'Bridge, Break', 'Bridge, break'],
     ['schnur.leg.rand', 'Intro, Outro, Pre-Chorus, Solo …', 'Intro, outro, pre-chorus, solo …'],
     ['schnur.leg.grau', 'ohne Abschnitt: vor dem ersten gesungenen Wort, oder Text ohne Abschnittsmarken', 'no section: before the first sung word, or lyrics without section tags'],
+    ['schnur.leg.licht', 'Lichtschein: hier steht die Musik gerade. Er läuft beim Abspielen die Schnur hinunter.', 'Glow: this is where the music is right now. It runs down the cord while the song plays.'],
+    ['schnur.leg.licht_glas', 'Leuchtende Perle: hier steht die Musik gerade. Beim Abspielen wandert das Licht von Perle zu Perle.', 'Glowing bead: this is where the music is right now. While the song plays, the light moves from bead to bead.'],
     ['schnur.leg.knoten', 'Knoten', 'Knots'],
     ['schnur.leg.einzel', 'Einzelknoten: je 10 Likes, in der obersten Reihe je 100', 'Single knot: 10 likes each, in the top row 100 each'],
     ['schnur.leg.lang', 'Langknoten: die Einer von 2 bis 9 als Windungen', 'Long knot: the units from 2 to 9 as turns'],

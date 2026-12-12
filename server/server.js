@@ -4670,7 +4670,10 @@ const EXPORT_LAUF = path.join(WURZEL, 'library', 'export-lauf.json');
     const k = katalogHolen();
     const s = k && k.songs[id];
     if (!s) { res.writeHead(404); return res.end('Unbekannter Song'); }
-    return jsonAntwort(res, s);
+    /* Das Tempo aus Sunos Schlagzeiten rechnet K.schlank fuer die Liste; hier reist es mit, damit wer einen
+       einzelnen Titel fragt (die KlangFeder, 12.12.2026), nicht die ganze Liste holen muss. */
+    const sl = schlankeListe && schlankeListe.find(x => x.id === id);
+    return jsonAntwort(res, sl && sl.taktBpm ? { ...s, taktBpm: sl.taktBpm, taktFest: sl.taktFest } : s);
   }
 
   /* Profilbild. Es gehört dem Konto, nicht dem Programm, und liegt
