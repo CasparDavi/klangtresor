@@ -176,6 +176,52 @@ async function artworkAbgleichen(s, ordner) {
   return st;
 }
 
+/* DIE COVERS FOLGEN SUNO EBENSO (Caspar_D, 13.12.2026: „ja, es sei denn, ich habe selbst entschieden, dass ich ein
+   eigenes will"). Bis dahin holte der Lauf cover.jpg nur, solange es fehlte - derselbe Fehler wie beim Video bis zum
+   26.11.2026. Stichprobe am 13.12. an den zehn neuesten Titeln: vier Covers veraltet (Suno zeigt dort inzwischen das
+   Standbild eines hochgeladenen Videos). Die Ausnahme braucht keinen eigenen Schalter: ein selbst gewaehltes Bild
+   liegt als eigen.jpg daneben und geht in der Anzeige ohnehin vor (artworkBild in web/index.html, bin/feder.js).
+   Das alte Cover wird nicht geloescht, sondern heisst cover.<Datum>.jpg. Was daraus abgeleitet ist, rechnen die
+   Laeufe dahinter neu: bin/kacheln.js, sobald cover.jpg juenger ist als kachel.jpg (Kachel und Titelbild);
+   Tiefenkarte, Feder und Gesichter haengen am Stempel ihres Quellbilds. Eigenes Buch library/cover-quellen.json,
+   gleicher Aufbau wie artwork-quellen.json (Titel -> Suno-Adresse); Altbestand ohne Adresse: HEAD, Groesse vergleichen. */
+const COVER_QUELLEN_DATEI = path.join(WURZEL, 'library', 'cover-quellen.json');
+let coverBuch = null, coverGeaendert = false;
+function coverQuellen() {
+  if (coverBuch) return coverBuch;
+  try { coverBuch = JSON.parse(fs.readFileSync(COVER_QUELLEN_DATEI, 'utf8')) || {}; } catch (e) { coverBuch = {}; }
+  return coverBuch;
+}
+function coverQuellenSichern() {
+  if (!coverGeaendert) return;
+  const zwischen = COVER_QUELLEN_DATEI + '.neu';
+  fs.writeFileSync(zwischen, JSON.stringify(coverBuch, null, 1));
+  fs.renameSync(zwischen, COVER_QUELLEN_DATEI);
+  coverGeaendert = false;
+}
+async function coverAbgleichen(s, ordner) {
+  const datei = path.join(ordner, 'cover.jpg'), url = s.bildUrl || null;
+  if (!url || grabstein(url) || !fs.existsSync(datei)) return null;   /* ohne Suno-Cover: nichts entscheiden */
+  const Q = coverQuellen(), bekannt = Q[s.id];
+  if (bekannt !== undefined) {
+    if (bekannt === url) return null;
+  } else {
+    let fern = 0;
+    try { const r = await fetch(url, { method: 'HEAD' }); if (r.ok) fern = Number(r.headers.get('content-length')) || 0; } catch (e) {}
+    if (!fern) return null;
+    if (fern === fs.statSync(datei).size) { Q[s.id] = url; coverGeaendert = true; return null; }
+  }
+  let n = 1; const tag = tagHeute(), st = (k) => tag + (k > 1 ? '-' + k : '');
+  while (fs.existsSync(path.join(ordner, 'cover.' + st(n) + '.jpg'))) n++;
+  fs.renameSync(datei, path.join(ordner, 'cover.' + st(n) + '.jpg'));
+  /* titelbild.jpg (das Cover ohne Rand) wandert mit: hat das neue Cover keinen Rand, bliebe sonst das alte liegen und
+     ginge in Anzeige, Tiefenkarte und Feder dem neuen Cover vor. kachel.jpg bleibt - kacheln.js sieht es am Alter. */
+  const tb = path.join(ordner, 'titelbild.jpg');
+  if (fs.existsSync(tb)) fs.renameSync(tb, path.join(ordner, 'titelbild.' + st(n) + '.jpg'));
+  delete Q[s.id]; coverGeaendert = true;
+  return st(n);
+}
+
 /**
  * Lädt eine URL nach `ziel`. Bricht der Download ab, bleibt eine
  * .teil-Datei liegen; beim nächsten Lauf wird ab dort fortgesetzt.
@@ -300,8 +346,8 @@ async function ladeDatei(url, ziel) {
   if (MIT_LYRICVIDEO) console.log(T('(mit Sunos Lyric-Videos)'));
   console.log('');
 
-  const zaehler = { geladen: 0, vorhanden: 0, fehlt: 0, fehler: 0, eigen: 0, verdacht: 0, abgeloest: 0 };
-  const verdaechtige = [], abgeloest = [];
+  const zaehler = { geladen: 0, vorhanden: 0, fehlt: 0, fehler: 0, eigen: 0, verdacht: 0, abgeloest: 0, coverNeu: 0 };
+  const verdaechtige = [], abgeloest = [], coverNeu = [];
   let bytes = 0;
   const start = Date.now();
 
@@ -313,6 +359,8 @@ async function ladeDatei(url, ziel) {
     /* Zuerst: ist artwork.mp4 noch Sunos aktuelles Video? (SUNO IST DER STAND, oben) */
     const abgeloestAm = await artworkAbgleichen(s, ordner);
     if (abgeloestAm) { zaehler.abgeloest++; abgeloest.push(s.titel + '  →  artwork.' + abgeloestAm + '.mp4'); }
+    const coverAm = await coverAbgleichen(s, ordner);
+    if (coverAm) { zaehler.coverNeu++; coverNeu.push(s.titel + '  →  cover.' + coverAm + '.jpg'); }
 
     const aufgaben = [
       ['cover.jpg',  s.bildUrl],
@@ -350,13 +398,14 @@ async function ladeDatei(url, ziel) {
         ergebnisse[ergebnisse.length - 1] = '?';
       }
       if (e === 'geladen' && name === 'artwork.mp4') { artworkQuellen()[s.id] = url; quellenGeaendert = true; }
+      if (e === 'geladen' && name === 'cover.jpg') { coverQuellen()[s.id] = url; coverGeaendert = true; }
       if (e === 'geladen' && fs.existsSync(ziel)) bytes += fs.statSync(ziel).size;
       if (e === 'geladen') await schlaf(PAUSE_MS);
     }
 
     const nr = String(i + 1).padStart(String(liste.length).length);
     console.log(`[${nr}/${liste.length}] ${ergebnisse.join('')} ${s.titel.slice(0, 55)}`);
-    if (i % 25 === 24) artworkQuellenSichern();             /* ein abgebrochener Lauf verliert hoechstens 25 Eintraege */
+    if (i % 25 === 24) { artworkQuellenSichern(); coverQuellenSichern(); }             /* ein abgebrochener Lauf verliert hoechstens 25 Eintraege */
     melden.lauf({ was: T('Titelbilder und Videos werden geladen'), n: nr, von: liste.length,
       nEinheit: T('Titel'), jetzt: s.titel.slice(0, 55) });
   }
@@ -425,7 +474,7 @@ async function ladeDatei(url, ziel) {
     console.log('  ' + T('{n} Cover vorhanden', { n: echte.length }));
   }
 
-  artworkQuellenSichern();
+  artworkQuellenSichern(); coverQuellenSichern();
   const dauer = Math.round((Date.now() - start) / 1000);
   console.log('\n--- ' + T('fertig') + ' ---');
   console.log(T('neu geladen:').padEnd(15) + `${zaehler.geladen}  (${mb(bytes)})`);
@@ -443,6 +492,11 @@ async function ladeDatei(url, ziel) {
     console.log(T('abgeloest:').padEnd(15) + `${zaehler.abgeloest} — ` + T('Suno zeigt ein anderes Video; das bisherige bleibt als fruehere Fassung:'));
     for (const t of abgeloest.slice(0, 12)) console.log('                 · ' + t.slice(0, 80));
     if (abgeloest.length > 12) console.log('                 ' + T('… und {n} weitere', { n: abgeloest.length - 12 }));
+  }
+  if (zaehler.coverNeu) {
+    console.log(T('neues Cover:').padEnd(15) + `${zaehler.coverNeu} — ` + T('Suno zeigt ein anderes Cover; das bisherige bleibt daneben:'));
+    for (const t of coverNeu.slice(0, 12)) console.log('                 · ' + t.slice(0, 80));
+    if (coverNeu.length > 12) console.log('                 ' + T('… und {n} weitere', { n: coverNeu.length - 12 }));
   }
   console.log(T('nicht vorhanden:').padEnd(15) + `${zaehler.fehlt}   ` + T('(z.B. Songs ohne Video)'));
   console.log(T('Fehler:').padEnd(15) + zaehler.fehler);

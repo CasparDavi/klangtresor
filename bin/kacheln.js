@@ -271,10 +271,14 @@ function standLesen() { try { return JSON.parse(fs.readFileSync(STAND_DATEI, 'ut
     const ziel   = path.join(SONGS, s.id, 'kachel.jpg');
     const titelbild = path.join(SONGS, s.id, 'titelbild.jpg');
     if (!fs.existsSync(quelle)) continue;
-    const kachelFehlt = NEU || !fs.existsSync(ziel) || fs.statSync(ziel).size === 0;
+    /* COVER NEUER ALS DIE KACHEL (13.12.2026): bin/laden.js tauscht cover.jpg aus, wenn Suno ein anderes zeigt
+       (DIE COVERS FOLGEN SUNO, dort). Dann sind Kachel und Titelbild vom alten Cover - beide neu. Am Tag der
+       Einfuehrung war kein einziges cover.jpg juenger als seine Kachel, die Regel loest also nichts im Bestand aus. */
+    const veraltet = !NEU && fs.existsSync(ziel) && fs.statSync(quelle).mtimeMs > fs.statSync(ziel).mtimeMs;
+    const kachelFehlt = NEU || veraltet || !fs.existsSync(ziel) || fs.statSync(ziel).size === 0;
     /* Titelbild: einmal je Titel entschieden (Eintrag im Stand); danach
-       nur neu bei --neu oder wenn die Datei trotz Entscheidung fehlt. */
-    const titelbildOffen = NEU || !(s.id in titelbildStand) || (titelbildStand[s.id] && !fs.existsSync(titelbild));
+       nur neu bei --neu, bei neuem Cover oder wenn die Datei trotz Entscheidung fehlt. */
+    const titelbildOffen = NEU || veraltet || !(s.id in titelbildStand) || (titelbildStand[s.id] && !fs.existsSync(titelbild));
     if (!kachelFehlt && !titelbildOffen) continue;
     offen.push({ id: s.id, titel: s.titel, quelle, ziel: kachelFehlt ? ziel : null, titelbild: PROBE ? null : titelbild, titelbildOffen });
   }

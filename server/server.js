@@ -379,8 +379,8 @@ function liefere(req, res, datei) {
      einmal. */
   const analyse  = datei.startsWith(ANALYSE);
   /* WANDELBARE DATEIEN muessen revalidiert werden, unwandelbare nicht.
-     audio.mp3 und cover.jpg kommen von Suno und aendern sich nie - die
-     duerfen ein Jahr im Browser liegen. artwork.mp4 seit dem 26.11.2026
+     audio.mp3 kommt von Suno und aendert sich nie - die darf ein Jahr im
+     Browser liegen (cover.jpg seit dem 13.12.2026 nicht mehr, siehe unten). artwork.mp4 seit dem 26.11.2026
      NICHT mehr: bin/laden.js folgt jetzt Suno und tauscht es aus, wenn
      Suno ein anderes Video zeigt (SUNO IST DER STAND, dort); mit einem
      Jahr im Vorrat saehe der Browser das neue nicht. Die abgeloesten
@@ -407,9 +407,12 @@ function liefere(req, res, datei) {
      tiefe.png.bak bleiben fest. */
   /* (^|[\\/]): unter Windows trennt path.join mit Backslash - mit nur "/" traf die Regel dort nie, und eine ersetzte
      eigene Tonfassung spielte bei Casto ein Jahr lang aus dem Browservorrat weiter (Gegenlesen 1.0.45, 07.10.2026). */
+  /* cover.jpg und titelbild.jpg (13.12.2026): bin/laden.js tauscht cover.jpg seither aus, wenn Suno ein anderes zeigt
+     (DIE COVERS FOLGEN SUNO, dort) - mit einem Jahr im Vorrat saehe der Browser das neue nie. Die abgeloesten
+     cover.<Datum>.jpg aendern sich nie und bleiben fest. */
   /* feder.png (08.10.2026, bin/feder.js): die Federzeichnung fuers Plakat „Skizzenbuch" ist abgeleitet wie die
      Tiefenkarte - neu, sobald das Quellbild ersetzt wird oder die Nachbearbeitung eine neue Fassung bekommt. */
-  const abgeleitet = /(^|[\\/])(kachel\.jpg|artwork\.mp4|eigen(-\d+)?\.(mp4|jpg|mp3|wav)|eigen-effekt\.json|artwork\.mp4\.eigen\.json|[a-z0-9-]+\.sprung\.mp4|(tiefe|eigen(-\d+)?\.tiefe)\.png|feder\.png|(artwork|eigen(-\d+)?)\.tiefe\.mp4)$/.test(datei);
+  const abgeleitet = /(^|[\\/])(kachel\.jpg|cover\.jpg|titelbild\.jpg|artwork\.mp4|eigen(-\d+)?\.(mp4|jpg|mp3|wav)|eigen-effekt\.json|artwork\.mp4\.eigen\.json|[a-z0-9-]+\.sprung\.mp4|(tiefe|eigen(-\d+)?\.tiefe)\.png|feder\.png|(artwork|eigen(-\d+)?)\.tiefe\.mp4)$/.test(datei);
   /* text/css gehoert seit dem 27.09.2026 zu "programm": das Effektclip-Studio ist jetzt web/tbs.css und
      web/tbs-modul.js; mit dem Jahres-Cache hielte der Browser nach jeder Aenderung ein altes Stylesheet,
      waehrend das Skript schon neu waere - dieselbe Regel wie fuer .js, mit 304 statt max-age. */
@@ -5143,7 +5146,7 @@ const EXPORT_LAUF = path.join(WURZEL, 'library', 'export-lauf.json');
     const ziel = sicherer(SONGS, p.slice('/media/'.length));
     if (!ziel) { res.writeHead(403); return res.end(); }
     /* Bildstufen (cover-128.jpg): gibt es nicht als Datei, der Server rechnet sie. */
-    if (!fs.existsSync(ziel)) { const st = stufeAus(ziel); if (st) return stufeLiefern(req, res, st.basis, st.stufe, /(^|[\\/])(kachel|eigen(-\d+)?)\.jpg$/.test(st.basis) ? 'wandelbar' : 'jahr'); }
+    if (!fs.existsSync(ziel)) { const st = stufeAus(ziel); if (st) return stufeLiefern(req, res, st.basis, st.stufe, /(^|[\\/])(kachel|cover|titelbild|eigen(-\d+)?)\.jpg$/.test(st.basis) ? 'wandelbar' : 'jahr'); }
     return liefere(req, res, ziel);
   }
 

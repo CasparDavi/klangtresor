@@ -1402,5 +1402,13 @@
  "Suno zeigt ein anderes Video; das bisherige bleibt als fruehere Fassung:": {
   "en": "Suno shows a different video; the previous one stays as an earlier version:",
   "ru": "Suno показывает другое видео; прежнее остаётся как более ранняя версия:"
+ },
+ "neues Cover:": {
+  "en": "new cover:",
+  "ru": "новая обложка:"
+ },
+ "Suno zeigt ein anderes Cover; das bisherige bleibt daneben:": {
+  "en": "Suno shows a different cover; the previous one stays alongside:",
+  "ru": "Suno показывает другую обложку; прежняя остаётся рядом:"
  }
 }

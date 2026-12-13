@@ -10417,10 +10417,29 @@ Installationen vor **1.0.73**.
   warten auf Caspar_Ds Wort. Die Frage, ob awesome-selfhosted offenen Code
   verlangt, ist beantwortet: ja, und wir haben ihn (MIT).
 
-# 30.11.2026 — liegt uncommittet, kommt mit der nächsten größeren Aktion
+# 30.11.2026 — eingecheckt am 02.12.2026 (3fbafbf, Version 1.1.20)
 
 **`bin/gesundheit.js`**: Die Verbindungsprüfung fragt Sunos Lyric-Videos nicht mehr ab (alle 281
 gesperrt, 403, auch freigeschaltete; KlangTresor lädt sie ohnehin nicht). Die Zeile „Speicher für
 Bewegtbilder" prüft jetzt eine Adresse aus `library/artwork-quellen.json`. Caspar_D: *„nimm die
 abfrage für die lyrics videos raus, die will eh keiner"* — und zum Release: *„nicht deswegen, später
 bei der nächsten grösseren aktion"*. Also mit dem nächsten Commit mitnehmen, kein eigenes Release.
+
+# 13.12.2026 — Suche, Bündelabfrage, Suno-Einstellungen, Russisch, Covers folgen Suno
+
+Gebaut (lokal eingecheckt, nicht gepusht, kein Release):
+- **`/api/suche`** (Titel, Stil, Liedtext; dieselbe Trefferregel wie die Oberfläche) und **`/api/song/<id>/alles`**
+  (Song ohne Wellenstufen, Analyse, Klangbild, Nachbarn, Reaktionen, Textanalyse aus dem Vorrat) — für die KlangFeder.
+- **Analyzer: „Bei Suno eingestellt"** — Modell, Weirdness/Style/Audio Influence mit Vorgabestrich, Variety, Max Mode,
+  Persona mit Namen (auch über dieselbe Kennung bei einem anderen Titel), Remaster; Fehlendes grau.
+- **Russisch** kommt seit heute im selben Zug wie DE/EN; kein Schlüssel ohne Russisch.
+- **Covers folgen Suno** (docs/BACKLOG.md, dort). **Medienmarke auf dem Handy ausgeblendet.**
+
+Verworfen: „Fassungen dieses Liedes" als Antwort auf den Wunsch nach Textentwicklung — Jörg: gemeint war die
+Textentwicklung in der KlangFeder, das hat mit dem Tresor nichts zu tun.
+
+## Wiedervorlage
+- **Suno-MCP:** die KlangFeder-Sitzung ist gefragt, was ihre Anbindung liest; dann Stichprobe der zehn neuesten gegen
+  das, was der Tresor heute von den Seiten holt.
+- **Fire-TV-Fernbedienung auf der Bühne** (BACKLOG): erst klären, ob Silk einen Zeiger oder Tastenfokus benutzt.
+- **Kleinbilder im Studio** (BACKLOG): Jörg fragt, was gemeint ist.

@@ -87,7 +87,8 @@ function schreiben(daten) {
    Median der Schlagabstaende (robust gegen Ausreisser) und die
    90-%-Abweichung als Mass fuer die Gleichmaessigkeit. Ueber 0,09 ist es
    kein Taktstueck. Nicht die gemessene BPM der Klanganalyse: die liegt bei
-   30 % der Songs eine Oktave daneben und bei 7 % schlicht falsch
+   30 % der Songs um den Faktor zwei daneben (halbes oder doppeltes
+   Tempo) und bei 7 % schlicht falsch
    (docs/analyse/ANALYZER-REVIEW.md). */
 function takt(schlaege) {
   if (!Array.isArray(schlaege) || schlaege.length < 16) return null;
@@ -172,7 +173,7 @@ function schlank(s, namen) {
   /* Das TEMPO aus Sunos Schlaegen - Median der Abstaende, robust gegen
      Ausreisser (Caspar_D, 23.08.2026: "wir sortieren nach Tempo und spielen das
      ab"). Nicht die gemessene BPM der Klanganalyse: die liegt bei 30 % der
-     Songs eine Oktave daneben (60 statt 120) und bei 7 % schlicht falsch -
+     Songs um den Faktor zwei daneben (60 statt 120) und bei 7 % schlicht falsch -
      eine Tempo-Reihenfolge zerreisst das. `taktFest` sagt, wie gleichmaessig
      das Raster ist (90-%-Abweichung); ueber 0,09 ist es kein Taktstueck. */
   const t = takt(schlaege);

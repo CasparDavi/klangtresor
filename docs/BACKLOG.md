@@ -156,12 +156,24 @@ Gefunden beim Test an den zehn neuesten Titeln: „Nur Melanin" — der Tresor h
 den eigenen Export „Es ist nur Melanin — Effektclip.mp4" (5 308 253 Bytes, byte-gleich mit der Datei im
 Downloads-Ordner).
 
-### Mediendialog auf dem Handy zu eng (gesehen, 02.12.2026)
+### Mediendialog auf dem Handy zu eng (gesehen, 02.12.2026; erledigt 13.12.2026)
+**Erledigt anders als gedacht:** Jörg, 13.12.2026: „der ist nix fürs Handy, die Marke am besten gar nicht auf dem Handy
+anzeigen". Auf dem Handy (`html.handy`) ist die Medienmarke ausgeblendet; die Spalten bleiben, wie sie sind.
 Bei 375 px Breite werden die Kacheln der rechten Seite (eigenes Bewegtbild, Effektclip) auf rund 20 px
 zusammengedrückt; „bearbeiten" und „als Vorgabe" passen nicht hinein. Bestand schon vor der Vorgabe. Am
 Schreibtisch passt alles (gemessen: jedes Wort ganz). Die drei Spalten müssten auf dem Handy untereinander.
 
-### Covers folgen Suno nicht (entschieden, 26.11.2026 — nach den Videos)
+### Covers folgen Suno (gebaut, 13.12.2026)
+Jörg, 13.12.2026: „ja, es sei denn, ich habe selbst entschieden, dass ich ein eigenes will". Die Ausnahme ist schon
+da: ein eigenes Bild liegt als `eigen.jpg` daneben und geht in der Anzeige vor. Gebaut: `bin/laden.js` merkt sich
+Sunos Cover-Adresse (`library/cover-quellen.json`, Altbestand per HEAD und Größe), löst ein getauschtes Cover nach
+`cover.<Datum>.jpg` ab und nimmt `titelbild.jpg` mit; `bin/kacheln.js` rechnet Kachel und Titelbild neu, sobald
+`cover.jpg` jünger ist als `kachel.jpg` (am 13.12. bei keinem Titel der Fall); Tiefenkarte, Feder und Gesichter
+hängen ohnehin am Stempel ihres Quellbilds. Der Server liefert `cover.jpg` und `titelbild.jpg` seither wandelbar
+(no-cache, 304). Stichprobe der zehn neuesten: vier veraltet (Weißer Schwan, Bannik, Zmej, Mawka — Suno zeigt dort
+das Standbild des hochgeladenen Videos), im Sandkasten abgelöst und neu gekachelt, zweiter Lauf ohne Änderung.
+
+**Vorgeschichte** (26.11.2026):
 Derselbe Fehler wie beim Video-Artwork, gefunden beim Bau der Video-Synchronisation: `bin/sammeln.js` meldet
 „Cover" als geändert, wenn Suno das Titelbild tauscht, aber `bin/laden.js` holt `cover.jpg` nur, solange es
 fehlt. Der Tresor zeigt dann weiter das alte Cover — und alles, was daraus abgeleitet ist: `kachel.jpg`,
@@ -170,15 +182,22 @@ den Videos: Suno ist der Stand, das alte Cover bleibt als `cover.<Datum>.jpg`, u
 werden neu gerechnet. Zuerst nachzählen, wie viele Covers heute veraltet sind, und prüfen, ob die vorhandenen
 Läufe (kacheln.js, tiefenkarten.js, feder.js, gesichter.js) ein neues Cover schon am Zeitstempel bemerken.
 
-### Kleinbilder der Quellen im Effektclip-Studio in voller Größe (gesehen, 26.11.2026)
+### Kleinbilder der Quellen im Effektclip-Studio in voller Größe (gesehen, 26.11.2026; Jörg fragt am 13.12. nach, was gemeint ist)
 Die Quellenleiste im Studio zeigt jedes Kleinbild als `cover.jpg` in voller Größe — an der Leiter
 (BILD_STUFEN) hängt sie noch nicht. Gesehen beim Test der früheren Suno-Fassungen, nicht gebaut.
 
-### Russisch für die Vorgabe der Bewegtbilder (offen, 26.11.2026)
+### Russisch für die Vorgabe der Bewegtbilder (erledigt, 13.12.2026)
+Seit dem 13.12.2026 schreibt Claude Russisch zugleich mit DE/EN; alle Schlüssel haben eine russische Fassung (Commit 55bb930).
 Neue Schlüssel ohne russische Fassung — die Oberfläche zeigt dort Englisch, bis Henry sie übersetzt hat:
 `cap.suno.aktuell`, `cap.suno.bis`, `cap.vorgabe`, `cap.vorgabe.setzen`, `cap.vorgabe.setzen.titel`,
 `cap.vorgabe.gewaehlt.titel`, `cap.vorgabe.regel.titel`, `bewegt.frueher`, `ec.quelle.frueher`,
 `ec.quelle.frueher_fehlt`, `ec.tiefe.grund.frueher`.
+
+### Bühne mit der Fire-TV-Fernbedienung (gesehen, 13.12.2026)
+Jörg im Silk-Browser auf dem Fire TV: Zwischen Festbild und Bewegtbild umzuschalten, ist mit der Fernbedienung nicht
+erreichbar. Die Wahl steht im Pult, das nur bei Maus am unteren Rand oder auf Berührung (4 s) ausfährt; die
+Leiste im Bild erscheint nur bei Mausbewegung. Offen: wie Silk die Fernbedienung meldet (Zeiger oder Tastenfokus) —
+davon hängt die Lösung ab.
 
 ### Coverbilder in Auflösungsstufen statt in voller Größe (eingesetzt, 26.11.2026)
 Jörg sah den KlangTresor-Tab mit **1,5 GB** und fragte, ob Speicher liegenbleibt. Gemessen in seinem Tab:
