@@ -164,6 +164,18 @@ function jsonAntwort(res, daten, status) {
 
 let zonenSpeicher = null;   /* library/notenzonen.json, einmal gelesen */
 let lyrikSpeicher = null;   /* library/lyrik.json, einmal gelesen */
+/* Eine JSON-Datei aus library/, gemerkt bis sie sich aendert (klang.json hat 3,5 MB - nicht je Abfrage lesen). */
+const _gemerkt = new Map();
+function jsonGemerkt(name) {
+  const f = path.join(WURZEL, 'library', name);
+  const m = mtimeOder0(f);
+  if (!m) return null;
+  const g = _gemerkt.get(name);
+  if (g && g.m === m) return g.daten;
+  let daten = null; try { daten = JSON.parse(fs.readFileSync(f, 'utf8')); } catch (e) {}
+  _gemerkt.set(name, { m, daten });
+  return daten;
+}
 let textanalyseSpeicher = null, textanalyseStand = -1;   /* library/textanalyse.json.gz, neu gelesen bei neuem Stand */
 let whisperSpeicher = null; /* library/whisper.ndjson, einmal geparst */
 const TYPEN = {
@@ -2977,9 +2989,9 @@ const server = http.createServer({ requestTimeout: 0 }, (req, res) => {
      Index her. */
   if (p === '/api/liker/stand') return jsonAntwort(res, likerStand());
 
-  if (p.startsWith('/api/kommentare/')) {
-    const id = p.slice('/api/kommentare/'.length);
-    if (!/^[0-9a-f-]{36}$/.test(id)) { res.writeHead(400); return res.end(); }
+  /* Die Reaktionen eines Titels als Funktion: /api/kommentare/<id> liefert sie, und die Buendelabfrage
+     /api/song/<id>/alles nimmt dieselbe Rechnung mit (12.12.2026), statt eine zweite zu fuehren. */
+  const reaktionenFuer = (id) => {
     const kommentare = new Map(), antworten = new Map();
     const reaktionen = [], kommentarLikes = [];
     for (const e of reaktionenLesen()) {                             // Stromzeilen je Suno-ID im juengsten Stand
@@ -3015,7 +3027,7 @@ const server = http.createServer({ requestTimeout: 0 }, (req, res) => {
        je Tag einen Stand, nur bei Aenderung. */
     const kat = katalogHolen();
     const song = kat && kat.songs && kat.songs[id];
-    return jsonAntwort(res, { song: id, kommentare: liste, anzahl: liste.length,
+    return { song: id, kommentare: liste, anzahl: liste.length,
       antworten: antworten.size,
       likes: reaktionen.filter(e => e.art === 'clip_like')
                .sort((a, b) => (b.am || '').localeCompare(a.am || '')),
@@ -3025,7 +3037,12 @@ const server = http.createServer({ requestTimeout: 0 }, (req, res) => {
          Oeffnen des Fensters dazukam, gilt als ungelesen. Was zuletzt
          geoeffnet wurde, merkt sich der Browser; der Server sagt nur,
          wann jede Reaktion bei uns ankam. */
-    });
+    };
+  };
+  if (p.startsWith('/api/kommentare/')) {
+    const id = p.slice('/api/kommentare/'.length);
+    if (!/^[0-9a-f-]{36}$/.test(id)) { res.writeHead(400); return res.end(); }
+    return jsonAntwort(res, reaktionenFuer(id));
   }
 
   /* ----------------------------------------------------------------
@@ -4663,6 +4680,107 @@ const EXPORT_LAUF = path.join(WURZEL, 'library', 'export-lauf.json');
     return TA.anfrage({ art: 'text', text: q.text }).then(e => jsonAntwort(res, { ok: true, gespeichert: false, ...e, ...q }), fehler);
   }
 
+  /* SUCHE AUF DEM SERVER (Caspar_D, 13.12.2026, aus den Anregungen, die die KlangFeder gesammelt hat). Bis hierher
+     suchte nur die Oberflaeche; wer von aussen fragt, musste alle Texte holen und selbst suchen.
+     Getroffen wird wie im Suchfeld (sucheTrifft in web/index.html, Freitext): Klein- und Grossschreibung egal,
+     der Suchtext als Ganzes, in Titel, Stil-Prompt und Liedtext; im Liedtext ohne [Marken] und mit einfachen
+     Leerzeichen, wie /api/lyrics-index ihn der Seite gibt. Die Filtermarken der Oberflaeche (tonart:, seit: ...)
+     gibt es hier nicht - die Titelliste /api/index traegt die Werte, nach denen sie filtern.
+     ?q=<Text>  ?in=titel,stil,text (Vorgabe: alle drei)  ?grenze=<n> (Vorgabe 50, hoechstens 500).
+     Reihenfolge wie im Raster: neueste zuerst. */
+  if (p === '/api/suche') {
+    const k = katalogHolen();
+    if (!k) return jsonAntwort(res, { ok: false, grund: 'kein Katalog' }, 503);
+    const q = String(u.searchParams.get('q') || '').trim().toLowerCase();
+    if (!q) return jsonAntwort(res, { ok: false, grund: 'kein Suchtext (q)' }, 400);
+    const ORTE = ['titel', 'stil', 'text'];
+    const inWunsch = u.searchParams.get('in');
+    const orte = inWunsch ? inWunsch.split(',').map(x => x.trim()).filter(x => ORTE.includes(x)) : ORTE;
+    if (!orte.length) return jsonAntwort(res, { ok: false, grund: 'in= kennt nur titel, stil, text' }, 400);
+    const grenze = Math.min(Math.max(parseInt(u.searchParams.get('grenze'), 10) || 50, 1), 500);
+    let liste = schlankeListe || [];
+    if (EINGEFROREN) { const da = eingefrorenVorhanden(); liste = liste.filter(s => da.has(s.id)); }
+    const treffer = [];
+    for (const s of liste) {
+      const wo = [];
+      if (orte.includes('titel') && (s.titel || '').toLowerCase().includes(q)) wo.push('titel');
+      if (orte.includes('stil') && (s.stilPrompt || '').toLowerCase().includes(q)) wo.push('stil');
+      let ausschnitt = null;
+      const lyrics = orte.includes('text') && (k.songs[s.id] || {}).lyrics;
+      if (lyrics) {
+        const t = lyrics.replace(/\[[^\]]*\]/g, ' ').replace(/\s+/g, ' ').trim();
+        const i = t.toLowerCase().indexOf(q);
+        if (i >= 0) {
+          wo.push('text');
+          const a = Math.max(0, i - 60), b = Math.min(t.length, i + q.length + 60);
+          ausschnitt = (a > 0 ? '…' : '') + t.slice(a, b) + (b < t.length ? '…' : '');
+        }
+      }
+      if (wo.length) treffer.push({ id: s.id, titel: s.titel, erstellt: s.erstellt, wo, ...(ausschnitt ? { ausschnitt } : {}), ...(s.fremd ? { fremd: true } : {}) });
+    }
+    return jsonAntwort(res, { ok: true, q, in: orte, anzahl: treffer.length, gekuerzt: treffer.length > grenze, treffer: treffer.slice(0, grenze) });
+  }
+
+  /* Das Tempo aus Sunos Schlagzeiten und Sunos benannte Einstellungen rechnet K.schlank fuer die Liste; sie reisen
+     mit dem einzelnen Titel mit, damit wer einen Titel fragt (die KlangFeder, 12.12.2026), nicht die ganze Liste
+     holen muss. */
+  const songMitDazu = (id, s) => {
+    const sl = schlankeListe && schlankeListe.find(x => x.id === id);
+    const dazu = {};
+    if (sl && sl.taktBpm) { dazu.taktBpm = sl.taktBpm; dazu.taktFest = sl.taktFest; }
+    if (sl && sl.einstellungen) dazu.einstellungen = sl.einstellungen;
+    return Object.keys(dazu).length ? { ...s, ...dazu } : s;
+  };
+
+  /* ALLES ZU EINEM TITEL IN EINER ABFRAGE (Caspar_D, 13.12.2026, aus den Anregungen ueber die KlangFeder).
+     Buendelt, was sonst sechs Abfragen braucht: den Titel wie /api/song/<id>, die Analyse-Kennwerte
+     (analyse-index.json), das Klangbild des Hoermodells (klang.json, ohne die 1280 Zahlen des Fingerabdrucks),
+     die zehn naechsten Nachbarn je Raum (karte.json, karte-geschichten.json), die Reaktionen wie
+     /api/kommentare/<id> und die Textanalyse.
+     Die Textanalyse kommt NUR, wenn sie fuer genau diesen Text schon gerechnet liegt; sonst steht dort
+     { gerechnet: false } mit der Abfrage, die sie rechnet. Eine Buendelabfrage soll nicht still einen
+     Rechenlauf ausloesen. Was fehlt (nie analysiert, kein Raum gerechnet), ist null - nicht weggelassen.
+     Weggelassen sind nur die wellenStufen des Titels: Zeichendaten fuer die Wellenform, bis 400 KB je Titel,
+     vier Fuenftel des Buendels; wer sie braucht, holt /api/song/<id>. */
+  const buendel = p.match(/^\/api\/song\/([0-9a-f-]{36})\/alles$/);
+  if (buendel) {
+    const id = buendel[1];
+    const k = katalogHolen();
+    const s = k && k.songs[id];
+    if (!s) return jsonAntwort(res, { ok: false, grund: 'unbekannter Song' }, 404);
+    const kl = jsonGemerkt('klang.json');
+    const ke = kl && kl.songs && kl.songs[id];
+    const nachbarn = {};
+    for (const [raum, datei] of [['klang', 'karte.json'], ['geschichten', 'karte-geschichten.json']]) {
+      const karte = jsonGemerkt(datei);
+      const e = karte && Array.isArray(karte.songs) && karte.songs.find(x => x.id === id);
+      nachbarn[raum] = e && Array.isArray(e.nachbarn)
+        ? e.nachbarn.slice(0, 10).map(([nid, abstand]) => ({ id: nid, titel: (k.songs[nid] || {}).titel || null, abstand }))
+        : null;
+    }
+    let textanalyse = null;
+    if (s.lyrics && s.lyrics.trim()) {
+      const TA = require('../bin/textanalyse.js');
+      const q = TA.analyseText(s.lyrics);
+      const m = mtimeOder0(TA.DATEI);
+      if (m !== textanalyseStand) { textanalyseSpeicher = TA.lesen(); textanalyseStand = m; }
+      const e = textanalyseSpeicher && textanalyseSpeicher.kern === TA.kernVersion() && textanalyseSpeicher.songs[id];
+      textanalyse = e && e.hash === TA.hash(q.text)
+        ? { gerechnet: true, kern: textanalyseSpeicher.kern, ...e }
+        : { gerechnet: false, abfrage: '/api/textanalyse/' + id };
+    }
+    const ai = analyseIndexHolen();
+    return jsonAntwort(res, {
+      ok: true,
+      song: (({ wellenStufen, ...rest }) => rest)(songMitDazu(id, s)),
+      analyse: (ai && ai[id]) || null,
+      klang: ke ? { modell: kl.modell, genre: ke.genre, stimmung: ke.stimmung, instrumente: ke.instrumente, stile: ke.stile } : null,
+      nachbarn,
+      reaktionen: reaktionenFuer(id),
+      textanalyse,
+    });
+  }
+
   // Einzelner Song mit allem: Lyrics, Prompts, Zählerverlauf
   if (p.startsWith('/api/song/')) {
     const id = p.slice('/api/song/'.length);
@@ -4670,14 +4788,7 @@ const EXPORT_LAUF = path.join(WURZEL, 'library', 'export-lauf.json');
     const k = katalogHolen();
     const s = k && k.songs[id];
     if (!s) { res.writeHead(404); return res.end('Unbekannter Song'); }
-    /* Das Tempo aus Sunos Schlagzeiten und Sunos benannte Einstellungen rechnet K.schlank fuer die Liste; hier
-       reisen sie mit, damit wer einen einzelnen Titel fragt (die KlangFeder, 12.12.2026), nicht die ganze Liste
-       holen muss. */
-    const sl = schlankeListe && schlankeListe.find(x => x.id === id);
-    const dazu = {};
-    if (sl && sl.taktBpm) { dazu.taktBpm = sl.taktBpm; dazu.taktFest = sl.taktFest; }
-    if (sl && sl.einstellungen) dazu.einstellungen = sl.einstellungen;
-    return jsonAntwort(res, Object.keys(dazu).length ? { ...s, ...dazu } : s);
+    return jsonAntwort(res, songMitDazu(id, s));
   }
 
   /* Profilbild. Es gehört dem Konto, nicht dem Programm, und liegt
