@@ -1694,6 +1694,18 @@ html.toener .bart::after{content:'';position:absolute;inset:0;z-index:0;
 #bprompts .stueck{margin-bottom:18px}
 #bprompts .prompt{white-space:pre-wrap;opacity:.86}
 #bprompts .aus{opacity:.5;text-decoration:line-through}
+/* Bei Suno eingestellt (13.12.2026): ein Balken je Regler auf EINEM Massstab 0-100, der feine Strich ist Sunos Vorgabe.
+   Grau, was Suno nicht gespeichert hat - die Zeile bleibt stehen (Caspar_D: sonst sieht ein Titel mit drei Werten aus,
+   als haette man nur drei eingestellt). */
+#bprompts .einst{border-collapse:collapse;font-size:13px}
+#bprompts .einst td{padding:2px 12px 2px 0;white-space:nowrap;font-variant-numeric:tabular-nums}
+#bprompts .einst tr.fehlt{color:var(--schwach)}
+#bprompts .einst tr.fehlt td+td{font-style:italic}
+#bprompts .einst .balken{display:inline-block;width:110px;height:6px;margin-right:8px;background:var(--rand);border-radius:3px;
+  vertical-align:middle;position:relative}
+#bprompts .einst .balken i{position:absolute;left:0;top:0;bottom:0;background:var(--text);border-radius:3px}
+#bprompts .einst .balken b{position:absolute;top:-2px;bottom:-2px;width:1px;background:var(--text);opacity:.5}
+#bprompts .einst-fuss{margin-top:6px;font-size:12px;color:var(--schwach)}
 
 /* Registerlaschen ueber dem Text - dieselbe Form wie oben in der
    Albumansicht und im Tonstudio: unterstrichene Reiter, kein
@@ -5249,7 +5261,7 @@ h3 .infoknopf .ico{width:14px;height:14px}
 <script src="/klang-woerter.js?v=1"></script>
 <!-- Russisch zuerst: ui-sprache.js übernimmt window.UI_RU beim Laden. -->
 <script src="/ui-sprache-ru.js?v=32"></script>
-<script src="/ui-sprache.js?v=47"></script>
+<script src="/ui-sprache.js?v=48"></script>
 <!-- Leseansicht der Lyrics-Analyse, unveraendert aus der KlangFeder (gehoert zum Kern in bin/textanalyse/). -->
 <script src="/klangfeder-blatt.js?v=2026-11-13.2"></script>
 <script src="/qr.js?v=1"></script>
@@ -23538,6 +23550,38 @@ function analyzerAbraeumen(){
   analyseFuer = null;
 }
 
+/* BEI SUNO EINGESTELLT (Caspar_D, 13.12.2026: „beim analyzer könnte ein panel eingefügt werden, was alles für die
+   Suno generierung eingestellt worden war"). Die Werte rechnet bin/katalog.js einstellungen() aus Sunos Rohdaten; die
+   Namen sind die der KlangFeder, damit beide Programme gleich sprechen. Was Suno nicht gespeichert hat, steht grau mit
+   „nicht überliefert" - auch wo Suno eine Vorgabe zeigt, denn dass der Regler darauf stand, ist nicht belegt. Hat Suno
+   gar nichts gespeichert (gut die Haelfte des Bestands), steht eine einzige graue Zeile (Caspar_D: b). */
+const SUNO_VORGABE = { weirdness: 50, stilEinfluss: 50, tonEinfluss: 25 };
+function sunoEinstellungenHtml(s){
+  const e = s.einstellungen || {};
+  const kopf = '<div class="stueck"><h3>' + t('buehne.einst') + '</h3>';
+  if (!s.einstellungen) return kopf + '<div class="einst-fuss">' + t('buehne.einst.keine') + '</div></div>';
+  const zeile = (name, wert) => wert == null || wert === ''
+    ? '<tr class="fehlt"><td>' + name + '</td><td>' + t('buehne.einst.fehlt') + '</td></tr>'
+    : '<tr><td>' + name + '</td><td>' + wert + '</td></tr>';
+  const regler = (k, name) => zeile(name, e[k] == null ? null
+    : '<span class="balken"><i style="width:' + e[k] + '%"></i><b style="left:' + SUNO_VORGABE[k] + '%"></b></span>' + e[k]);
+  const persona = e.personaName ? esc(e.personaName) : e.persona ? t('buehne.einst.benutzt') : null;
+  const remaster = e.remaster === true ? t('buehne.einst.an') : e.remaster ? esc(e.remaster) : null;
+  return kopf + '<table class="einst">'
+    + zeile(t('buehne.einst.modell'), s.modell ? esc(s.modell) : null)
+    + regler('weirdness', 'Weirdness')
+    + regler('stilEinfluss', 'Style Influence')
+    + regler('tonEinfluss', 'Audio Influence')
+    + zeile('Variety', e.variety ? esc(e.variety) : null)
+    + zeile('Max Mode', e.maxMode ? t('buehne.einst.an') : null)
+    + zeile('Persona', persona)
+    + zeile(t('buehne.einst.gesang'), e.gesang ? t('buehne.einst.gesang.' + e.gesang) : null)
+    + zeile(t('buehne.einst.stimme'), e.stimme ? t('buehne.einst.stimme.' + e.stimme) : null)
+    + zeile(t('buehne.einst.dauer'), e.dauerWunsch != null ? esc(String(e.dauerWunsch)) + ' s' : null)
+    + zeile('Remaster', remaster)
+    + '</table><div class="einst-fuss">' + t('buehne.einst.fuss') + '</div></div>';
+}
+
 /** Die rechte Spalte: Stilprompt und Liedtext, zum Nachschlagen.
  *
  * Der Text hat drei Laschen (Caspar_D, 24.08.2026): wie er geschrieben
@@ -23568,6 +23612,7 @@ function promptsFuellen(){
           : '')
       + '</div></div>');
   }
+  teile.push(sunoEinstellungenHtml(bSong));
   /* Der Stil-Prompt bleibt sichtbar - er beschreibt den Klang und gilt
      auch ohne Gesang. Der Lyricsblock nicht: Bei instrumentalen Stücken
      ist Sunos Textfeld eine Anweisung ans Modell, kein Liedtext
