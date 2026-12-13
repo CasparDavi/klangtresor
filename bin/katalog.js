@@ -109,7 +109,11 @@ function takt(schlaege) {
      control_sliders.aug_creativity       -> Variety            (Stufe 0..4: Off, Normal, High, Extra, Max; erst ab v6)
      is_max_mode                          -> Max Mode           (nur „an" wird gespeichert)
      is_mumble / make_instrumental        -> Gesangsart (Mumble, Instrumental)
-     persona_id                           -> Persona
+     persona_id                           -> Persona (die Kennung); der Name steht nicht in metadata, sondern in
+                                             rohdaten.persona.name. Fehlt er dort (19 von 58 Titeln mit Kennung),
+                                             nimmt personaName ihn von einem anderen Titel mit derselben Kennung
+                                             (personaNamen, 13.12.2026: so bleibt 1 Titel ohne Namen). Ein Name
+                                             ohne Kennung (14 Titel) heisst trotzdem: Persona benutzt.
      task/type „upsample"                 -> Remaster; variation_category („subtle"/„normal") ist seine Staerke.
                                              Caspar_D, 12.12.2026: Remaster „hat man frueher gemacht", um die
                                              Nahtstellen aus bearbeiteten Dateien zu glaetten. Aeltere Remaster
@@ -120,8 +124,18 @@ function takt(schlaege) {
    kaemen sie, werden sie mitgenommen. vox_render_mode („strict"/„beautified") ist in Sunos Seite nirgends
    benannt und bleibt darum draussen. */
 const VARIETY = ["Off", "Normal", "High", "Extra", "Max"];
-function einstellungen(rohdaten) {
+/* Kennung -> Name aller Personas, die irgendwo im Katalog mit beidem stehen. */
+function personaNamen(songs) {
+  const namen = {};
+  for (const s of Object.values(songs || {})) {
+    const r = s.rohdaten || {}, id = r.metadata && r.metadata.persona_id, n = r.persona && r.persona.name;
+    if (id && n) namen[id] = n;
+  }
+  return namen;
+}
+function einstellungen(rohdaten, namen) {
   const m = rohdaten && rohdaten.metadata; if (!m) return null;
+  const pName = (rohdaten.persona && rohdaten.persona.name) || (namen && m.persona_id && namen[m.persona_id]) || undefined;
   const cs = m.control_sliders || {};
   const pz = (v) => typeof v === "number" ? Math.round(v * 100) : undefined;
   const g = m.vocal_gender;
@@ -132,7 +146,8 @@ function einstellungen(rohdaten) {
     variety: typeof cs.aug_creativity === "number" ? VARIETY[cs.aug_creativity] : undefined,
     maxMode: m.is_max_mode ? true : undefined,
     gesang: m.is_mumble ? "mumble" : m.make_instrumental ? "instrumental" : undefined,
-    persona: m.persona_id || undefined,
+    persona: m.persona_id || (pName ? true : undefined),
+    personaName: pName,
     remaster: (m.task === "upsample" || m.type === "upsample") ? (m.variation_category || true) : undefined,
     dauerWunsch: typeof m.gen_duration === "number" ? m.gen_duration : undefined,
     stimme: g === "m" || g === "male" ? "male" : g === "f" || g === "female" ? "female" : undefined,
@@ -141,7 +156,7 @@ function einstellungen(rohdaten) {
   return Object.keys(e).length ? e : null;
 }
 
-function schlank(s) {
+function schlank(s, namen) {
   /* Die grossen Reihen bleiben draussen - das Raster braucht sie nicht.
      Dafuer je ein Merker, ob sie da sind: Danach entscheidet das
      Lesezeichen, was es noch holen muss. */
@@ -162,7 +177,7 @@ function schlank(s) {
      das Raster ist (90-%-Abweichung); ueber 0,09 ist es kein Taktstueck. */
   const t = takt(schlaege);
   if (t){ rest.taktBpm = t.bpm; rest.taktFest = t.fest; }
-  const ein = einstellungen(rohdaten); if (ein) rest.einstellungen = ein;
+  const ein = einstellungen(rohdaten, namen); if (ein) rest.einstellungen = ein;
   rest.hatAbschnitte = !!(abschnitte && abschnitte.state === 'complete');
   rest.hatWellenStufen = !!(wellenStufen && wellenStufen.length);
   rest.hatV3 = !!(worteV3 && worteV3.length);
@@ -266,4 +281,4 @@ function v3ZuWorten(d) {
   return aus;
 }
 
-module.exports = { lesen, schreiben, schlank, takt, einstellungen, v3ZuWorten, KATALOG, BACKUP };
+module.exports = { lesen, schreiben, schlank, takt, einstellungen, personaNamen, v3ZuWorten, KATALOG, BACKUP };

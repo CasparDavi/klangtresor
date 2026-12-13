@@ -142,9 +142,10 @@ function katalogHolen() {
     katalog = K.lesen();
     stand   = m; abgelegtStand = ma;
     if (katalog) for (const id of [...Object.keys(listeLesen(ABGELEGT)), ...Object.keys(listeLesen(GELOESCHT))]) delete katalog.songs[id];
+    const personaNamen = katalog ? K.personaNamen(katalog.songs) : {};
     schlankeListe = katalog
       ? Object.values(katalog.songs)
-          .map(K.schlank)
+          .map(s => K.schlank(s, personaNamen))      // nicht .map(K.schlank): map reicht den Index als zweites Argument
           .sort((a, b) => (b.erstellt || '').localeCompare(a.erstellt || ''))
       : null;
     console.log('  ' + TK('Katalog geladen: {n} Songs', { n: schlankeListe ? schlankeListe.length : 0 }));
