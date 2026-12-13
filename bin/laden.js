@@ -203,8 +203,12 @@ async function coverAbgleichen(s, ordner) {
   const datei = path.join(ordner, 'cover.jpg'), url = s.bildUrl || null;
   if (!url || grabstein(url) || !fs.existsSync(datei)) return null;   /* ohne Suno-Cover: nichts entscheiden */
   const Q = coverQuellen(), bekannt = Q[s.id];
+  /* Nur der PFAD zaehlt: Suno liefert dasselbe Bild mal von cdn1, mal von cdn2 (gesehen am 13.12.2026 - die Seiten
+     nannten cdn2, Sunos MCP fuer denselben Titel cdn1). Mit der ganzen Adresse saehe ein Wechsel des Servers wie ein
+     neues Cover aus, und jeder Lauf legte eine weitere cover.<Datum>.jpg ab. */
+  const pfad = (u) => { try { return new URL(u).pathname; } catch (e) { return String(u); } };
   if (bekannt !== undefined) {
-    if (bekannt === url) return null;
+    if (pfad(bekannt) === pfad(url)) return null;
   } else {
     let fern = 0;
     try { const r = await fetch(url, { method: 'HEAD' }); if (r.ok) fern = Number(r.headers.get('content-length')) || 0; } catch (e) {}
