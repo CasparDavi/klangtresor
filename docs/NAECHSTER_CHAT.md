@@ -10435,11 +10435,17 @@ Gebaut (lokal eingecheckt, nicht gepusht, kein Release):
 - **Russisch** kommt seit heute im selben Zug wie DE/EN; kein Schlüssel ohne Russisch.
 - **Covers folgen Suno** (docs/BACKLOG.md, dort). **Medienmarke auf dem Handy ausgeblendet.**
 
+Entschieden: **kein Suno-MCP im Tresor** (Jörg: „wir bleiben bei a") — der Tresor liest weiter die Seiten. Stichprobe
+der zehn neuesten: dieselben Daten; Wortzeiten identisch mit v3, Zähler im MCP frischer, `vocal_gender` nur dort,
+Persona nur im Tresor.
+
 Verworfen: „Fassungen dieses Liedes" als Antwort auf den Wunsch nach Textentwicklung — Jörg: gemeint war die
 Textentwicklung in der KlangFeder, das hat mit dem Tresor nichts zu tun.
 
 ## Wiedervorlage
-- **Suno-MCP:** die KlangFeder-Sitzung ist gefragt, was ihre Anbindung liest; dann Stichprobe der zehn neuesten gegen
-  das, was der Tresor heute von den Seiten holt.
-- **Fire-TV-Fernbedienung auf der Bühne** (BACKLOG): erst klären, ob Silk einen Zeiger oder Tastenfokus benutzt.
+- **Fire-TV-Fernbedienung auf der Bühne** (BACKLOG): Silk benutzt den Zeiger (Cursor-Modus). Das native `<select>` der
+  Bildebene öffnet ein großes weißes Systemfenster, in das der Zeiger nicht hineinkommt. Vorschlag an Jörg: a) nur die
+  Bildebene als drei Knöpfe, b) (empfohlen) alle fünf Pult-Auswahlen als eigene dunkle Auswahl in der Seite, c) b nur
+  auf Fernsehern; dazu bleibt das Pult offen, solange der Zeiger sich bewegt. Entscheidung offen, dann erst Skizze.
+  Zum Nachstellen: `adb` ist installiert; Fernseher mit ADB-Debugging einschalten, Port 5555 in beiden Netzen suchen.
 - **Kleinbilder im Studio** (BACKLOG): Jörg fragt, was gemeint ist.
