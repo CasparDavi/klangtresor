@@ -163,8 +163,11 @@ async function artworkAbgleichen(s, ordner) {
   const datei = path.join(ordner, 'artwork.mp4');
   if (!fs.existsSync(datei)) return null;
   const Q = artworkQuellen(), url = s.videoCoverUrl || null, bekannt = Q[s.id];
+  /* Nur der PFAD zaehlt, wie bei den Covers: Suno liefert dieselbe Datei mal von cdn1, mal von cdn2. Am 13.12.2026
+     standen alle 113 Eintraege auf cdn1 - ein Hostwechsel haette sonst jedes Video abgeloest und neu geladen. */
+  const pfad = (u) => { try { return new URL(u).pathname; } catch (e) { return String(u); } };
   if (bekannt !== undefined) {
-    if (bekannt === url) return null;
+    if (bekannt === url || (bekannt && url && pfad(bekannt) === pfad(url))) return null;
   } else if (url) {
     let fern = 0;
     try { const r = await fetch(url, { method: 'HEAD' }); if (r.ok) fern = Number(r.headers.get('content-length')) || 0; } catch (e) {}
