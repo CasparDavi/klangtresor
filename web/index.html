@@ -25170,6 +25170,9 @@ function buehneZu(){
 /* Der ganze Tresor im Vollbild (Kopfknopf #kopfvoll). */
 function tresorVollbild(){
   const e = document.documentElement, leise = (r) => { if (r && r.catch) r.catch(() => {}); };
+  /* Den Fokus abgeben: Sonst bleibt der Knopf am Fernseher rot umrandet stehen und sieht aus wie „an"
+     (Caspar_D, 15.12.2026: „er bleibt immer rot gerandet"). */
+  $('kopfvoll').blur();
   try {
     if (document.fullscreenElement || document.webkitFullscreenElement)
       leise((document.exitFullscreen || document.webkitExitFullscreen).call(document));
