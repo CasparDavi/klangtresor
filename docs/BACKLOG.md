@@ -195,7 +195,7 @@ Neue Schlüssel ohne russische Fassung — die Oberfläche zeigt dort Englisch, 
 `cap.vorgabe.gewaehlt.titel`, `cap.vorgabe.regel.titel`, `bewegt.frueher`, `ec.quelle.frueher`,
 `ec.quelle.frueher_fehlt`, `ec.tiefe.grund.frueher`.
 
-### Bühne mit der Fire-TV-Fernbedienung (gebaut 15.12.2026, am Fernseher noch nicht geprüft)
+### Bühne mit der Fire-TV-Fernbedienung (gebaut 15.12.2026, am Fernseher geprüft 15.12.2026)
 Jörg im Silk-Browser auf dem Fire TV: Zwischen Festbild und Bewegtbild umzuschalten, war mit der Fernbedienung nicht
 erreichbar. Silk benutzt einen Zeiger; das Auswahlfeld öffnete ein großes weißes Systemfenster, in das der Zeiger
 nicht hineinkam, und das Pult fuhr nach 0,45 s wieder zu. Gebaut nach Skizze (Variante b): Alle Felder im Pult

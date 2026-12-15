@@ -2885,6 +2885,15 @@ html.handy .capmarke{display:none!important}
   border-color:var(--akzent)}
 #fassungglocke .ico{width:16px;height:16px;fill:currentColor}
 #fassungglocke[hidden]{display:none}
+/* VOLLBILD FUER DEN GANZEN TRESOR (Caspar_D, 15.12.2026, Fire TV: „kann man den tresor ... ohne den silkbrowser
+   addressbar und rahmen"). Silk kann keine Seite als App installieren; das Vollbild des Browsers ist der Weg. Mit
+   Adressleiste hat der Fernseher 960 x 480 und zeigt die Handyansicht, im Vollbild 960 x 540 die Rechneransicht.
+   Grau umrandet, nicht rot: Er ist ein Werkzeug, kein Hinweis. */
+#kopfvoll{width:34px;height:34px;flex:0 0 auto;display:grid;place-items:center;border:1px solid var(--rand);
+  background:transparent;color:var(--text);border-radius:50%;cursor:pointer;transition:background .15s,border-color .15s}
+#kopfvoll:hover{background:color-mix(in srgb, var(--text) 10%, transparent);border-color:var(--schwach)}
+#kopfvoll .ico{width:16px;height:16px;fill:currentColor}
+html.ohnevollbild #kopfvoll{display:none!important}
 
 /* Das Fenster mit dem Vergleich. Dieselbe Bauart wie die Bühne:
    dunkler Grund, damit es über dem Raster steht statt darin. */
@@ -4668,6 +4677,7 @@ h3 .infoknopf .ico{width:14px;height:14px}
          Der Tooltip sagt, was der Klick tut: er zeigt, wie man einspielt - einspielen
          tut nur das Skript im Ordner (Hausregel 22: Prinzip, nicht nur der Name).
          „Version“ fuers Programm, „Fassung“ bleibt den Liedern (Caspar_D, 15.10.2026). -->
+    <button id="kopfvoll" type="button" onclick="tresorVollbild()" title="Vollbild (Esc zurück)" data-i18n-title="vollbild.esc" aria-label="Vollbild" data-i18n-aria="vollbild.aria"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-vollbild"/></svg></button>
     <button id="fassungglocke" type="button" hidden onclick="systemAuf()" title="Neue Version auf GitHub – Klick zeigt, wie man sie einspielt" data-i18n-title="kopf.fassung">
       <svg class="ico" viewBox="0 0 24 24" aria-hidden="true">
         <path d="M12 22a2.2 2.2 0 0 0 2.2-2.2h-4.4A2.2 2.2 0 0 0 12 22zm7-6.2V11a7 7 0 1 0-14 0v4.8L3 18.2V20h18v-1.8l-2-2.4z"/>
@@ -8790,6 +8800,8 @@ function zeichnen(){
       <div class="titel">${esc(s.titel)}${imText(s) ? ' <i class="imtext" title="' + t('kachel.imtext') + '">' + SYM('lyrics') + '</i>' : ''}</div>
       <div class="unter"><span>${SYM('plays')}${s.plays||0}${plus(s,'plays')}</span><span class="zk" data-rk="${s.id}" title="${t('kachel.reagiert')}">${SYM('herz')}${s.likes||0}${plus(s,'likes')}</span><span class="zk" data-rk="${s.id}" data-rk-ziel="blase" title="${t('kachel.kommentare')}">${SYM('blase')}${s.kommentare||0}${plus(s,'kommentare')}</span>${plusSumme(s)}</div>
     </div>`).join('');
+  /* Erst mit Karten laesst sich messen, wie viele Spalten zwei ganze Reihen brauchen (spaltenFuerZweiReihen). */
+  if (spaltenWunsch === null || (window.istHandy && istHandy())) spaltenAnwenden();
 
   markieren();
 }
@@ -14768,6 +14780,8 @@ function zeichnePlaylistInhalt(){
         ? `<span>${esc(s.anzeigename || s.handle || '')}</span>`
         : `<span>${SYM('plays')}${s.plays||0}</span><span class="zk" data-rk="${s.id}">${SYM('herz')}${s.likes||0}</span><span class="zk" data-rk="${s.id}" data-rk-ziel="blase">${SYM('blase')}${s.kommentare||0}</span>`}</div>
     </div>`).join('');
+  /* Erst mit Karten laesst sich messen, wie viele Spalten zwei ganze Reihen brauchen (spaltenFuerZweiReihen). */
+  if (spaltenWunsch === null || (window.istHandy && istHandy())) spaltenAnwenden();
 
   markieren();
 }
@@ -25149,7 +25163,18 @@ function buehneZu(){
   fremdVisAbraeumen();          // sonst läuft deren Schleife weiter
   $('bart').innerHTML = '';       // Video bzw. Zeichenfläche anhalten
   bSong = null; bZeilen = []; bPartikel = []; bLyrik = null;
-  if (document.fullscreenElement) document.exitFullscreen().catch(()=>{});
+  /* Nur das EIGENE Vollbild der Buehne beenden - steht der ganze Tresor im Vollbild (Kopfknopf), bleibt er es. */
+  if (document.fullscreenElement === $('buehne')) document.exitFullscreen().catch(()=>{});
+}
+
+/* Der ganze Tresor im Vollbild (Kopfknopf #kopfvoll). */
+function tresorVollbild(){
+  const e = document.documentElement, leise = (r) => { if (r && r.catch) r.catch(() => {}); };
+  try {
+    if (document.fullscreenElement || document.webkitFullscreenElement)
+      leise((document.exitFullscreen || document.webkitExitFullscreen).call(document));
+    else { const f = e.requestFullscreen || e.webkitRequestFullscreen; if (f) leise(f.call(e)); }
+  } catch (x) {}
 }
 
 function vollbild(){
@@ -25158,7 +25183,8 @@ function vollbild(){
      vollbild schalten (nur Videos); dort ist der Knopf ausgeblendet (html.ohnevollbild). */
   const leise = (r) => { if (r && r.catch) r.catch(() => {}); };
   try {
-    if (document.fullscreenElement || document.webkitFullscreenElement)
+    /* Steht nur der ganze Tresor im Vollbild, schaltet der Knopf die Buehne darueber, statt alles zu beenden. */
+    if ((document.fullscreenElement || document.webkitFullscreenElement) === e)
       leise((document.exitFullscreen || document.webkitExitFullscreen).call(document));
     else { const f = e.requestFullscreen || e.webkitRequestFullscreen; if (f) leise(f.call(e)); }
   } catch (x) {}
@@ -32125,32 +32151,70 @@ function detailZu(){
    auf einem iPhone wären 25 Pixel breite Briefmarken. Die Grenze
    richtet sich nach der tatsächlichen Fensterbreite, deshalb wird
    sie auch beim Drehen des Geräts neu bestimmt. */
-let spaltenWunsch = parseInt(localStorage.getItem('mysuno-spalten'), 10) || 6;
+/* ZWEI GANZE REIHEN ALS VORGABE (Caspar_D, 15.12.2026, am Fire TV: „können wir den Default der covergrösse so
+   machen, das zwei reihen unangeschnitten hinpassen"). Wo niemand den Regler bewegt hat, nimmt das Raster mindestens
+   die alte Vorgabe (6, auf dem Handy 3 hoch / 6 quer) und so viele Spalten mehr, wie es braucht, damit zwei Reihen
+   Karten ganz zwischen Kopf und Abspielleiste passen. Am Fernseher mit Adressleiste (960 x 480) waren es 6 Spalten und
+   die zweite Reihe halb abgeschnitten.
+   Bis heute schrieb der Start die Vorgabe 6 in den Speicher, als haette man sie gewaehlt. Darum gilt eine gespeicherte
+   6 OHNE die Marke „gewaehlt" als nicht gewaehlt; gewaehlt ist nur, was ueber den Regler kam. */
+const spaltenGewaehlt = localStorage.getItem('mysuno-spalten-gewaehlt') === '1'
+  || (localStorage.getItem('mysuno-spalten') !== null && localStorage.getItem('mysuno-spalten') !== '6');
+let spaltenWunsch = spaltenGewaehlt ? (parseInt(localStorage.getItem('mysuno-spalten'), 10) || 6) : null;
+
+/* Wie viele Spalten braucht es, damit zwei Reihen ganz zu sehen sind? GEMESSEN, nicht geschaetzt: Die Beschriftung
+   faellt bei schmalen Karten stufenweise weg (knapp/eng); eine Schaetzung mit fester Beschriftung gab am Fernseher
+   10 Spalten statt 8. Darum wird jede Spaltenzahl kurz gesetzt und die echte Karte vermessen; der Browser malt
+   dazwischen nicht. Platz ist zwischen Oberkante des Rasters und Abspielleiste - die Leiste wird immer abgezogen,
+   auch wenn noch nichts laeuft, sonst schneidet sie die zweite Reihe ab, sobald ein Titel startet.
+   Ohne Karte im Raster (Start, leeres Archiv) bleibt die alte Vorgabe; das Fuellen des Rasters ruft neu. */
+function spaltenFuerZweiReihen(von, bis){
+  const r = $('raster'), k = r.querySelector('.karte');
+  if (r.hidden || !k || !r.getBoundingClientRect().width) return von;
+  const leiste = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--player-h')) || 0;
+  const platz = innerHeight - leiste;
+  for (let n = von; n <= bis; n++){
+    spaltenSetzen(n);
+    const gap = parseFloat(getComputedStyle(r).rowGap) || 0, kb = k.getBoundingClientRect();
+    if (kb.top + scrollY + 2 * kb.height + gap <= platz) return n;
+  }
+  return bis;
+}
+
+/* Setzt n Spalten samt Beschriftungsstufe und gibt die Kartenbreite zurueck. */
+function spaltenSetzen(n){
+  const platz = document.documentElement.clientWidth;
+  document.documentElement.style.setProperty('--spalten', n);
+  const breite = Math.round((platz - 36 - (n-1)*14) / n);
+  const r = $('raster');
+  r.classList.toggle('knapp', breite < 145);
+  r.classList.toggle('eng',   breite < 108);
+  return breite;
+}
 
 function spaltenAnwenden(){
   const platz = document.documentElement.clientWidth;
   const hoechstens = Math.max(2, Math.floor(platz / 92));
-  /* Auf dem Handy entscheidet die Lage, nicht der Regler: drei Spalten hoch, sechs quer (24.10.2026). */
-  const wirklich = (window.istHandy && istHandy()) ? (innerWidth > innerHeight ? 6 : 3) : Math.min(spaltenWunsch, hoechstens);
-  document.documentElement.style.setProperty('--spalten', wirklich);
-  const breite = Math.round((platz - 36 - (wirklich-1)*14) / wirklich);
+  /* Auf dem Handy entscheidet die Lage, nicht der Regler: drei Spalten hoch, sechs quer (24.10.2026) - und seit dem
+     15.12.2026 so viele mehr, dass zwei Reihen ganz zu sehen sind; ebenso ohne gewaehlte Groesse am Rechner. */
+  const handy = window.istHandy && istHandy();
+  const wirklich = (!handy && spaltenWunsch !== null) ? Math.min(spaltenWunsch, hoechstens)
+    : spaltenFuerZweiReihen(Math.min(handy ? (innerWidth > innerHeight ? 6 : 3) : 6, hoechstens), hoechstens);
+  const breite = spaltenSetzen(wirklich);
   kachelBreite = breite;   /* die Bildstufen haengen daran (BILD_STUFEN) */
   $('groesseText').textContent = wirklich + '×';
+  if (spaltenWunsch === null) $('groesse').value = wirklich;
   $('groesse').title = t('register.spalten', { n: wirklich, px: breite });
-
-  // Beschriftung stufenweise weglassen, wenn sie nicht mehr passt
-  const r = $('raster');
-  r.classList.toggle('knapp', breite < 145);
-  r.classList.toggle('eng',   breite < 108);
 }
 
 const groesseSetzen = (n) => {
   spaltenWunsch = n;
   $('groesse').value = n;
   localStorage.setItem('mysuno-spalten', n);
+  localStorage.setItem('mysuno-spalten-gewaehlt', '1');
   spaltenAnwenden();
 };
-groesseSetzen(spaltenWunsch);
+spaltenAnwenden();
 $('groesse').oninput = (e) => groesseSetzen(+e.target.value);
 addEventListener('resize', spaltenAnwenden);
 

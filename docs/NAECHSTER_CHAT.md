@@ -10445,9 +10445,8 @@ Textentwicklung in der KlangFeder, das hat mit dem Tresor nichts zu tun.
 ## Wiedervorlage
 - **Fire-TV-Fernbedienung auf der Bühne** (BACKLOG): Variante b ist gebaut und mit v1.1.21 veröffentlicht — alle
   Pult-Auswahlen öffnen eine eigene dunkle Klappliste (`#bklapp`), das Pult bleibt offen, solange sie offen ist oder
-  der Zeiger sich bewegt; auf dem Handy bleibt das System-Rad. Im Sandkasten geprüft, **am Fernseher noch nicht.**
-  Zum Nachstellen: `adb` ist installiert; Fernseher mit ADB-Debugging einschalten, Port 5555 in beiden Netzen suchen,
-  `adb connect`, Bühne in Silk öffnen.
+  der Zeiger sich bewegt; auf dem Handy bleibt das System-Rad. **Am Fernseher geprüft am 15.12.2026** (per ADB, Klicks
+  über DevTools, nicht mit der echten Fernbedienung).
 - **Feature-Seite** bleibt unverändert: „von jedem Bildschirm bedienbar" stimmt schon und wird durch die Klappliste
   nur richtiger (Caspar_D, 15.12.2026).
 
@@ -10458,3 +10457,11 @@ Textentwicklung in der KlangFeder, das hat mit dem Tresor nichts zu tun.
 - **Bühne**: eigene dunkle Klappliste statt des weißen Systemfensters (siehe Wiedervorlage).
 - **Release v1.1.21** „Covers folgen Suno", 5 Dateien, Latest.
 - **Kleinbilder im Studio**: verworfen, höchstens sechs Bilder, kein Handlungsbedarf (BACKLOG).
+- **Am Fire TV per ADB geprüft** (192.168.68.126, Silk; DevTools über `adb forward tcp:9333
+  localabstract:amazon_silk_devtools_remote`): Mit Adressleiste hat Silk 960 x 480 und zeigt die Handyansicht (Pult
+  dort ersetzt durch das Mehr-Blatt), im Vollbild 960 x 540 die Rechneransicht; dort öffnet die Klappliste, Wahl
+  „Bewegtbild" greift, das Pult fährt nach 3 s zu. Sprache kommt vom Gerät (de-DE).
+- **Zwei ganze Reihen als Vorgabe** (Caspar_D): Ohne gewählte Größe und auf dem Handy so viele Spalten mehr, dass zwei
+  Kartenreihen ganz über der Abspielleiste stehen — je Spaltenzahl an einer echten Karte gemessen. Fire TV: 8 mit
+  Adressleiste, 9 im Vollbild. Eine gespeicherte 6 ohne `mysuno-spalten-gewaehlt` gilt als nicht gewählt.
+- **Vollbildknopf im Kopf** (`#kopfvoll`): der ganze Tresor ohne Adressleiste; die Bühne beendet nur ihr eigenes Vollbild.
