@@ -1954,6 +1954,21 @@ html.toener .bart::after{content:'';position:absolute;inset:0;z-index:0;
    Bühnenpalette nicht. Deshalb ausdrücklich dunkel setzen, sonst
    stünde helle Schrift auf hellem Grund. */
 .bmodi select option,.bmodi select optgroup{background:#14171d;color:#e9ecf1}
+/* DIE EIGENE KLAPPLISTE DER BUEHNE (Caspar_D, 14.12.2026, Fire TV: Das Auswahlfeld oeffnete ein grosses weisses
+   Fenster des Systems, in das der Zeiger der Fernbedienung nicht hineinkam; das Pult fuhr derweil zu). Ausser auf dem
+   Handy - dort zeigt das System ein Rad fuer den Daumen - oeffnet jedes Feld im Pult diese Liste: Teil der Seite,
+   dunkel, grosse Zeilen, direkt ueber dem Feld. Die Felder selbst bleiben <select>: Wert, Sperre und onchange
+   gelten unveraendert, die Liste setzt nur den Wert und meldet die Aenderung. */
+#bklapp{position:fixed;z-index:80;display:none;background:#14171d;color:#e9ecf1;
+  border:1px solid rgba(255,255,255,.18);border-radius:10px;padding:6px;min-width:200px;
+  max-height:min(70vh,560px);overflow-y:auto;font-size:16px;box-shadow:0 12px 40px rgba(0,0,0,.6)}
+#bklapp.auf{display:block}
+#bklapp .eintrag{padding:10px 14px;border-radius:7px;cursor:pointer;white-space:nowrap}
+#bklapp .eintrag.sel{background:rgba(255,255,255,.12);outline:2px solid var(--bakzent,var(--akzent));outline-offset:-2px}
+#bklapp .eintrag.jetzt::before{content:'\2713';display:inline-block;width:1.3em;margin-left:-.2em}
+#bklapp .eintrag:not(.jetzt){padding-left:calc(14px + 1.1em)}
+#bklapp .eintrag.grau{color:#6b7080;cursor:default}
+#bklapp .gruppe{padding:10px 14px 4px;font-size:12px;color:#8a90a0}
 .blinks h2{font-size:clamp(20px,2.4vw,34px);margin-top:22px;line-height:1.2}
 .bmeta{color:var(--schwach);font-size:14px;margin-top:7px}
 .bleiste{height:6px;background:rgba(255,255,255,.14);border-radius:99px;
@@ -21334,6 +21349,7 @@ function pultVerbergen(){
   const p = $('bpult');
   if (fingerGerade(15000)){ if (p.contains(document.activeElement)) document.activeElement.blur(); }
   else if (p.matches(':hover') || p.contains(document.activeElement)) return;
+  if (bKlappFeld) return;                   /* die eigene Klappliste ist offen */
   $('buehne').classList.remove('pultAuf', 'pultBereit'); clearTimeout(bPultBereit);
 }
 
@@ -21341,10 +21357,14 @@ $('buehne').addEventListener('mousemove', (e) => {
   if (bText === 'lyrics') return;           // dort steht das Pult ohnehin fest
   if (fingerGerade() || (e.sourceCapabilities && e.sourceCapabilities.firesTouchEvents)) return;   // vom Finger nachgeschoben
   const nahAmRand = e.clientY > window.innerHeight * 0.84;
+  /* SOLANGE DER ZEIGER SICH BEWEGT, BLEIBT EIN OFFENES PULT OFFEN (Caspar_D, 14.12.2026, Fire TV: Der Zeiger der
+     Fernbedienung kriecht; bis er beim Feld war, war das Pult nach 0,45 s schon wieder weg). Es geht erst, wenn der
+     Zeiger ausserhalb drei Sekunden still steht. Einfahren weiterhin nur am unteren Rand. */
+  const offen = $('buehne').classList.contains('pultAuf');
   if (nahAmRand) pultZeigen();
   else if (!$('bpult').contains(e.target)) {
     clearTimeout(bPultTimer);
-    bPultTimer = setTimeout(pultVerbergen, 450);
+    bPultTimer = setTimeout(pultVerbergen, offen ? 3000 : 450);
   }
 });
 
@@ -24615,6 +24635,68 @@ function pulthoeheMessen(){
   });
 }
 addEventListener('resize', pulthoeheMessen);
+
+/* Die eigene Klappliste des Pults (siehe #bklapp im Stylesheet). Bedienung: Klick, oder Pfeil hoch/runter, Enter,
+   Esc. Solange sie offen ist, gehoeren die Tasten ihr - die Pfeile wechseln dann weder Song noch Lautstaerke. */
+let bKlappFeld = null, bKlappIdx = -1;
+function klappEintraege(){ return bKlappFeld ? [...$('bklapp').querySelectorAll('.eintrag')] : []; }
+function klappMalen(){ klappEintraege().forEach((d, i) => d.classList.toggle('sel', i === bKlappIdx));
+  const d = klappEintraege()[bKlappIdx]; if (d) d.scrollIntoView({ block: 'nearest' }); }
+function klappAuf(sel){
+  let L = $('bklapp');
+  if (!L){ L = document.createElement('div'); L.id = 'bklapp'; L.setAttribute('role', 'listbox'); $('buehne').appendChild(L);
+    L.addEventListener('mousemove', () => pultZeigen()); }
+  L.innerHTML = ''; bKlappFeld = sel; bKlappIdx = -1;
+  const zeile = (o) => {
+    const d = document.createElement('div'); d.className = 'eintrag'; d.textContent = o.textContent;
+    d.setAttribute('role', 'option'); if (o.title) d.title = o.title;
+    if (o.disabled) d.classList.add('grau');
+    if (o.value === sel.value){ d.classList.add('jetzt'); }
+    d.addEventListener('mouseenter', () => { if (!o.disabled){ bKlappIdx = klappEintraege().indexOf(d); klappMalen(); } });
+    d.addEventListener('click', (e) => { e.stopPropagation(); if (o.disabled) return;
+      /* Mit der Maus gewaehlt: Fokus abgeben, sonst haelt er das Pult fuer immer offen (pultVerbergen schont Fokus). */
+      const f = bKlappFeld; klappWaehlen(o.value); if (f && document.activeElement === f) f.blur(); });
+    d.dataset.wert = o.value; d.dataset.aus = o.disabled ? '1' : '';
+    return d;
+  };
+  for (const k of sel.children){
+    if (k.tagName === 'OPTGROUP'){ const g = document.createElement('div'); g.className = 'gruppe'; g.textContent = k.label; L.appendChild(g);
+      for (const o of k.children) L.appendChild(zeile(o)); }
+    else L.appendChild(zeile(k));
+  }
+  bKlappIdx = klappEintraege().findIndex(d => d.classList.contains('jetzt'));
+  L.classList.add('auf');
+  /* Ueber dem Feld, linksbuendig; passt es oben nicht hin (Lyrics: Pult in der linken Spalte), darunter. */
+  const r = sel.getBoundingClientRect(), h = L.offsetHeight, w = L.offsetWidth;
+  L.style.left = Math.max(8, Math.min(r.left, innerWidth - w - 8)) + 'px';
+  L.style.top = (r.top - h - 8 >= 8 ? r.top - h - 8 : Math.min(r.bottom + 8, innerHeight - h - 8)) + 'px';
+  klappMalen(); pultZeigen();
+}
+function klappZu(){ const L = $('bklapp'); if (L) L.classList.remove('auf'); bKlappFeld = null; }
+function klappWaehlen(wert){
+  const sel = bKlappFeld; klappZu();
+  if (!sel || sel.value === wert) return;
+  sel.value = wert; sel.dispatchEvent(new Event('change', { bubbles: true }));
+}
+const klappGilt = (el) => el && el.tagName === 'SELECT' && el.closest('#bmodi') && !(window.istHandy && istHandy());
+document.addEventListener('mousedown', (e) => {
+  if (klappGilt(e.target)){ e.preventDefault(); e.target.focus(); bKlappFeld === e.target ? klappZu() : klappAuf(e.target); return; }
+  if (bKlappFeld && !e.target.closest('#bklapp')) klappZu();
+}, true);
+addEventListener('keydown', (e) => {
+  if (!bKlappFeld){
+    if (klappGilt(e.target) && ['Enter', ' ', 'ArrowDown', 'ArrowUp'].includes(e.key)){ e.preventDefault(); e.stopPropagation(); klappAuf(e.target); }
+    return;
+  }
+  const E = klappEintraege(), frei = E.map((d, i) => d.dataset.aus ? -1 : i).filter(i => i >= 0);
+  if (e.key === 'ArrowDown' || e.key === 'ArrowUp'){
+    if (frei.length){ const pos = frei.indexOf(bKlappIdx), n = frei.length;
+      bKlappIdx = frei[pos < 0 ? 0 : (pos + (e.key === 'ArrowDown' ? 1 : n - 1)) % n]; klappMalen(); } }
+  else if (e.key === 'Enter' || e.key === ' '){ const d = E[bKlappIdx]; if (d && !d.dataset.aus) klappWaehlen(d.dataset.wert); else klappZu(); }
+  else if (e.key === 'Escape' || e.key === 'Tab') klappZu();
+  else return;
+  e.preventDefault(); e.stopPropagation(); pultZeigen();
+}, true);
 
 /**
  * Der Artwork-Rahmen übernimmt das Format des Mediums.

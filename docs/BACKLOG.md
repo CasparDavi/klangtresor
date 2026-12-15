@@ -193,11 +193,14 @@ Neue Schlüssel ohne russische Fassung — die Oberfläche zeigt dort Englisch, 
 `cap.vorgabe.gewaehlt.titel`, `cap.vorgabe.regel.titel`, `bewegt.frueher`, `ec.quelle.frueher`,
 `ec.quelle.frueher_fehlt`, `ec.tiefe.grund.frueher`.
 
-### Bühne mit der Fire-TV-Fernbedienung (gesehen, 13.12.2026)
-Jörg im Silk-Browser auf dem Fire TV: Zwischen Festbild und Bewegtbild umzuschalten, ist mit der Fernbedienung nicht
-erreichbar. Die Wahl steht im Pult, das nur bei Maus am unteren Rand oder auf Berührung (4 s) ausfährt; die
-Leiste im Bild erscheint nur bei Mausbewegung. Offen: wie Silk die Fernbedienung meldet (Zeiger oder Tastenfokus) —
-davon hängt die Lösung ab.
+### Bühne mit der Fire-TV-Fernbedienung (gebaut 15.12.2026, am Fernseher noch nicht geprüft)
+Jörg im Silk-Browser auf dem Fire TV: Zwischen Festbild und Bewegtbild umzuschalten, war mit der Fernbedienung nicht
+erreichbar. Silk benutzt einen Zeiger; das Auswahlfeld öffnete ein großes weißes Systemfenster, in das der Zeiger
+nicht hineinkam, und das Pult fuhr nach 0,45 s wieder zu. Gebaut nach Skizze (Variante b): Alle Felder im Pult
+öffnen eine eigene dunkle Klappliste in der Seite (`#bklapp`), große Zeilen, über dem Feld, Gruppen bei der
+Visualisierung, Gesperrtes grau; Klick oder ↑ ↓ Enter, Esc. Die Felder bleiben `<select>` (Wert, Sperre, onchange
+unverändert). Auf dem Handy bleibt das System-Rad. Ein offenes Pult bleibt, solange sich der Zeiger bewegt; es geht
+3 s nach Stillstand. Offen: Probe am Fire TV (`adb` installiert, Fernseher mit ADB-Debugging).
 
 ### Coverbilder in Auflösungsstufen statt in voller Größe (eingesetzt, 26.11.2026)
 Jörg sah den KlangTresor-Tab mit **1,5 GB** und fragte, ob Speicher liegenbleibt. Gemessen in seinem Tab:
