@@ -10427,7 +10427,7 @@ bei der nächsten grösseren aktion"*. Also mit dem nächsten Commit mitnehmen, 
 
 # 13.12.2026 — Suche, Bündelabfrage, Suno-Einstellungen, Russisch, Covers folgen Suno
 
-Gebaut (lokal eingecheckt, nicht gepusht, kein Release):
+Gebaut (seit 15.12.2026 gepusht und veröffentlicht als v1.1.21):
 - **`/api/suche`** (Titel, Stil, Liedtext; dieselbe Trefferregel wie die Oberfläche) und **`/api/song/<id>/alles`**
   (Song ohne Wellenstufen, Analyse, Klangbild, Nachbarn, Reaktionen, Textanalyse aus dem Vorrat) — für die KlangFeder.
 - **Analyzer: „Bei Suno eingestellt"** — Modell, Weirdness/Style/Audio Influence mit Vorgabestrich, Variety, Max Mode,
@@ -10443,9 +10443,18 @@ Verworfen: „Fassungen dieses Liedes" als Antwort auf den Wunsch nach Textentwi
 Textentwicklung in der KlangFeder, das hat mit dem Tresor nichts zu tun.
 
 ## Wiedervorlage
-- **Fire-TV-Fernbedienung auf der Bühne** (BACKLOG): Silk benutzt den Zeiger (Cursor-Modus). Das native `<select>` der
-  Bildebene öffnet ein großes weißes Systemfenster, in das der Zeiger nicht hineinkommt. Vorschlag an Jörg: a) nur die
-  Bildebene als drei Knöpfe, b) (empfohlen) alle fünf Pult-Auswahlen als eigene dunkle Auswahl in der Seite, c) b nur
-  auf Fernsehern; dazu bleibt das Pult offen, solange der Zeiger sich bewegt. Entscheidung offen, dann erst Skizze.
-  Zum Nachstellen: `adb` ist installiert; Fernseher mit ADB-Debugging einschalten, Port 5555 in beiden Netzen suchen.
-- **Kleinbilder im Studio** (BACKLOG): Jörg fragt, was gemeint ist.
+- **Fire-TV-Fernbedienung auf der Bühne** (BACKLOG): Variante b ist gebaut und mit v1.1.21 veröffentlicht — alle
+  Pult-Auswahlen öffnen eine eigene dunkle Klappliste (`#bklapp`), das Pult bleibt offen, solange sie offen ist oder
+  der Zeiger sich bewegt; auf dem Handy bleibt das System-Rad. Im Sandkasten geprüft, **am Fernseher noch nicht.**
+  Zum Nachstellen: `adb` ist installiert; Fernseher mit ADB-Debugging einschalten, Port 5555 in beiden Netzen suchen,
+  `adb connect`, Bühne in Silk öffnen.
+- **Feature-Seite** bleibt unverändert: „von jedem Bildschirm bedienbar" stimmt schon und wird durch die Klappliste
+  nur richtiger (Caspar_D, 15.12.2026).
+
+# 15.12.2026 — Video-Abgleich nur nach Pfad, Klappliste der Bühne, v1.1.21
+
+- **`bin/laden.js`**: Der Abgleich der Bewegtbilder mit Suno vergleicht nur noch den Pfad, nicht den Host
+  (cdn1/cdn2), wie bei den Covers. Sandkasten: alter Code löste zwei Einträge grundlos ab, neuer keinen.
+- **Bühne**: eigene dunkle Klappliste statt des weißen Systemfensters (siehe Wiedervorlage).
+- **Release v1.1.21** „Covers folgen Suno", 5 Dateien, Latest.
+- **Kleinbilder im Studio**: verworfen, höchstens sechs Bilder, kein Handlungsbedarf (BACKLOG).

@@ -182,9 +182,11 @@ den Videos: Suno ist der Stand, das alte Cover bleibt als `cover.<Datum>.jpg`, u
 werden neu gerechnet. Zuerst nachzählen, wie viele Covers heute veraltet sind, und prüfen, ob die vorhandenen
 Läufe (kacheln.js, tiefenkarten.js, feder.js, gesichter.js) ein neues Cover schon am Zeitstempel bemerken.
 
-### Kleinbilder der Quellen im Effektclip-Studio in voller Größe (gesehen, 26.11.2026; Jörg fragt am 13.12. nach, was gemeint ist)
+### Kleinbilder der Quellen im Effektclip-Studio in voller Größe (gesehen, 26.11.2026; verworfen 15.12.2026)
 Die Quellenleiste im Studio zeigt jedes Kleinbild als `cover.jpg` in voller Größe — an der Leiter
 (BILD_STUFEN) hängt sie noch nicht. Gesehen beim Test der früheren Suno-Fassungen, nicht gebaut.
+Caspar_D, 15.12.2026: *„kleinbilder im studio betreffen max 6 bilder, kein handlungsbedarf"* — die Leiste zeigt
+höchstens sechs Quellen; der Gewinn lohnt keinen Eingriff.
 
 ### Russisch für die Vorgabe der Bewegtbilder (erledigt, 13.12.2026)
 Seit dem 13.12.2026 schreibt Claude Russisch zugleich mit DE/EN; alle Schlüssel haben eine russische Fassung (Commit 55bb930).
