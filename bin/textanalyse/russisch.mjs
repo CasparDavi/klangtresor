@@ -249,6 +249,16 @@ export function wortBetonungRu(roh) {
 // Silbe = ein Vokalbuchstabe. Grenze zwischen zwei Vokalen: ein Konsonant geht zur nächsten Silbe (ма-ма), von mehreren bleibt
 // der erste bei der vorigen (сер-дце → сер-дце, мас-ло); й, ь, ъ bleiben immer bei der vorigen (бой-кий, боль-шой, подъ-езд).
 // Satz- und Zeichen (Akut, +) zählen zum Buchstaben davor. Liefert genau n Stücke, die zusammen das Rohwort ergeben.
+// Betonung eines Worts für den Reim: Hauptton (bei Homographen die häufigere Lesart) und Schreibung (ё)
+// ton: im Zusammenhang gewählte Lesart (Vokalindex, aus der Analyse) – gilt, wenn das Wort sie hat
+export function tonRu(w, ton = null) {
+  const b = wortBetonungRu(w); if (!b.stufen.length) return null;
+  const v = b.varianten ? (b.varianten.find(x => x.haupt === ton) || b.varianten[0]) : null;
+  const haupt = v ? v.haupt : b.stufen.indexOf(Math.max(...b.stufen));
+  return { haupt, form: (v ? v.form : b.form) || schluesselRu(w), klasse: b.stufen.length === 1 ? b.einsilberKlasse : null, n: b.stufen.length, mehrdeutig: !!v };
+}
+// (bis 23.11.2026 in kern/reimpartner-ru.mjs)
+
 export function silbenRu(roh) {
   const z = [...roh], vok = [];
   z.forEach((c, i) => { if (istVokal(c.toLowerCase())) vok.push(i); });

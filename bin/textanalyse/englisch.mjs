@@ -197,6 +197,9 @@ export function lautVermutetEn(roh) {
   const a = auslassung(w); if (a && L.has(a.voll)) return false;
   const m = muretEn().get(w); return !!(m && m.reim && !m.sicher);
 }
+// Konsonanten, die im unreinen Reim als gleich gelten: nur in der Stimme verschieden, dazu die Nasale (Begründung und
+// Messung unten bei reimStufeEn)
+const ANNAEHERUNG = { B: 'P', D: 'T', G: 'K', V: 'F', Z: 'S', DH: 'TH', ZH: 'SH', JH: 'CH', M: 'N', NG: 'N' };
 // Reimteil ab dem letzten betonten Vokal (1 oder 2) – wie pronouncing.rhyming_part; ab = Silbenindex (optional)
 export function reimteilEn(phones, ab = null) {
   if (!phones) return null;
@@ -206,15 +209,49 @@ export function reimteilEn(phones, ab = null) {
   let i;
   if (ab != null && ab < vok.length) i = vok[ab];
   else { const bet = vok.filter(k => /[12]$/.test(p[k])); i = bet.length ? bet[bet.length - 1] : vok[vok.length - 1]; }
-  const teil = p.slice(i).map(x => x.replace(/[012]$/, ''));
-  return { voll: teil.join(' '), vokal: teil[0], koda: teil.slice(1).join(' ') };
+  const roh = p.slice(i), teil = roh.map(x => x.replace(/[012]$/, ''));
+  return {
+    voll: teil.join(' '), vokal: teil[0], koda: teil.slice(1).join(' '),
+    // Unbetonte Vokale nach der Hebung eingeebnet (travel/gravel) – ER0 bleibt stehen, sonst reimte fire auf maya
+    eben: roh.map((x, k) => (k && /^(AH|IH)0$/.test(x) ? '@' : x.replace(/[012]$/, ''))).join(' '),
+    aaao: teil.join(' ').replace(/\bAO\b/g, 'AA'),      // AA/AO im amerikanischen Englisch zusammengefallen (caught/cot)
+    vokale: teil.filter(x => VOKAL.test(x + '0')).join(' '),
+    nasal: teil.slice(1).map(x => ANNAEHERUNG[x] || x).join(' '),
+  };
 }
-const AEHNLICH_EN = [['IH', 'IY'], ['UH', 'UW'], ['EH', 'AE'], ['AH', 'AA'], ['AA', 'AO'], ['EH', 'EY'], ['OW', 'AO'], ['AH', 'UH']];
+const AEHNLICH_EN = [['IH', 'IY'], ['UH', 'UW'], ['AH', 'AA'], ['AA', 'AO'], ['EH', 'EY'], ['OW', 'AO'], ['AH', 'UH']];
+// AE und EH gelten nur vor R als ähnlich: dort sind sie im amerikanischen Englisch zusammengefallen (marry/merry),
+// und carried/married, marriage/carriage, bury/carry sind echte Reime. Sonst sind es zwei Phoneme, die Wortpaare
+// auseinanderhalten (man/men, bed/bad, sat/set – 3 541 Paare im CMUdict unterscheiden sich nur darin).
+// Gemessen am Gutenberg Poetry Corpus (3,09 Mio Verszeilen) gegen einen Zufallsboden: je Buch werden die Zeilenenden
+// einmal echt benachbart und fünfmal gemischt gepaart. Weil die reinen Reime in der echten Folge 12,7 % der Paare
+// besetzen, liegt der Boden eines nicht gereimten Vokalpaars nicht bei 1,00, sondern bei 0,85–0,88. Gegen diesen
+// Boden: AE/EH vor R 78,5× (186 echte gegen 2,4 gemischte Vorkommen), vor einem Nasal 0,94× und sonst 1,15× – also
+// bestenfalls ein Zehntel über dem Boden, während jedes Vokalpaar, das die Sprachgeschichte einmal zusammengeführt
+// hat, weit darüber liegt: AH/UH (put/cut) 19,2×, UH/UW (good/food) 17,9×, AA/AO (cot/caught) 6,5×, IH/IY
+// (fill/feel) 4,5×, EH/IH (pin/pen) 2,3×. Nicht die lautliche Nähe entscheidet, sondern ob zwei Vokale für den
+// Dichter ein Phonem sind: UH/UW und IH/IY liegen lautlich näher beieinander als AE/EH und werden am meisten
+// gereimt. Zum Vergleich der reine Reim selbst: 16,70×.
+export function aehnlichEn(a, b) {
+  if (AEHNLICH_EN.some(([x, y]) => (a.vokal === x && b.vokal === y) || (a.vokal === y && b.vokal === x))) return true;
+  const paar = a.vokal + '/' + b.vokal;
+  return (paar === 'AE/EH' || paar === 'EH/AE') && /^R\b/.test(a.koda) && /^R\b/.test(b.koda);
+}
+// Wie weit die Konsonanten eines unreinen Reims auseinanderliegen dürfen: nur in der Stimme verschieden (light/side,
+// paradise/skies, close/arose) oder beide Nasale (plain/name, gone/long, king/kin). Das ist die englische Fassung der
+// deutschen Regel in kern/reim-de.mjs (rasen/saßen). Gemessen am Gutenberg Poetry Corpus, 3,09 Mio Verszeilen
+// (13.11.2026): 3,1 % mehr Reimbuchstaben als strenge Gleichheit. Alle Verschlusslaute untereinander zu verwechseln,
+// wie es die Reimliste tut, bringt nur 0,1 % mehr und holt dafür cat/cap, sleep/seek, quake/hate, bell/prayer herein.
 export function reimStufeEn(a, b) {
   if (!a || !b) return null;
   if (a.voll === b.voll) return 'rein';
-  const aeh = AEHNLICH_EN.some(([x, y]) => (a.vokal === x && b.vokal === y) || (a.vokal === y && b.vokal === x));
+  // „fast rein“ wie im Deutschen die bloße Vokallänge: im Englischen die Färbung der unbetonten Vokale nach der
+  // Hebung und der Zusammenfall AA/AO. Die Felder fehlen, wenn der Reimteil nicht aus reimteilEn kommt – dann
+  // bleibt es bei den drei alten Stufen.
+  if ((a.eben && a.eben === b.eben) || (a.aaao && a.aaao === b.aaao)) return 'fast rein';
+  const aeh = aehnlichEn(a, b);
   if (a.koda === b.koda && aeh) return 'unrein';
+  if (a.vokale && a.nasal === b.nasal && (a.vokale === b.vokale || aeh)) return 'unrein';
   if (a.koda && a.koda === b.koda) return 'Konsonanz';
   if (a.vokal === b.vokal) return 'Assonanz';
   return null;

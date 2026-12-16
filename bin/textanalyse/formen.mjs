@@ -15,7 +15,16 @@ const Q = s => `Kayser, Kleine deutsche Versschule, S. ${s}`;
 const QEN = 'englische Verslehre (allgemein)';
 // Russische Strophenformen (13.11.2026, Russisch als Textsprache): allgemeines Wissen der russischen Verslehre; die
 // Onegin-Strophe nach Puschkins „Евгений Онегин“ (gemeinfrei). Keine Seitenangabe, weil kein Buch dazu bei uns liegt.
-const QRU = 'russische Verslehre (allgemein); Puschkin, Евгений Онегин';
+// Nachgetragen 13.11.2026: Quelle je Form statt „allgemein“. Gelesen wurden Квятковский, Поэтический словарь (1966) –
+// als Scan, die Seitenzahlen stammen aus den Kolumnentiteln und können um eine Seite abweichen – und Scherr, The Russian
+// Sonnet (2025, offener Zugang). Гаспаров 1984 war nicht frei lesbar und steht nur aus zweiter Hand über Петров 2024.
+// Die vollständige Recherche mit allen Prüflücken liegt in ~/KlangFeder-arbeit/russisch/FORMEN-RECHERCHE.md.
+// Schreibweise der Schemata: die russischen Handbücher notieren АбАб und meinen mit der Großschreibung die weibliche
+// Kadenz. Bei uns steht die Kadenz in ihrem eigenen Feld (z.k, dreistufig m/w/d) – nur so lässt sich der daktylische
+// Ausgang notieren, für den es in der Literatur keine Buchstabenschreibung gibt (Jörg, 13.11.2026). Die Schemata hier
+// sind deshalb durchgehend klein (ababccdeed), die Handbuchschreibung steht in den Formtexten.
+const QKW = s => `Квятковский, Поэтический словарь (1966), S. ${s}`;
+const QRU = `${QKW('185 f.')}; Scherr, The Russian Sonnet (2025), S. 111; Пушкин, Евгений Онегин`;
 const MEHRHEIT = 0.75;
 
 // ---- Vers ----
@@ -41,8 +50,15 @@ export function versmass(z) {
   else if (v.h === 6 && auftakt === 0 && luecken.every(x => x === 1 || x === 2) && luecken[4] === 2) v.name = 'Hexameter';
   // wie der Hexameter, aber ohne Senkung nach der dritten und der sechsten Hebung (S. 26)
   else if (v.h === 6 && auftakt === 0 && luecken[2] === 0 && ausgang === 0 && luecken.every((x, k) => k === 2 || x === 1 || x === 2)) v.name = 'Pentameter';
+  // Russisch: die Verslehre benennt die Zeile danach, wie weit die Hebungen auseinanderliegen – дольник ein bis zwei
+  // Silben, тактовик ein bis drei, акцентный стих ohne Grenze (Гаспаров, Очерк истории русского стиха, 2005 [1969],
+  // S. 51; als Algorithmus bei Бойков/Каряева/Пильщиков 2019, S. 128–131). Die reinen Maße stehen schon in v.takt
+  // (ямб, хорей, дактиль, амфибрахий, анапест). Die Volksliedzeile ist eine deutsche Kategorie und bleibt hier aus.
+  else if (z.sprache === 'ru' && fuellung === 'einszwei') v.name = 'дольник';
+  else if (z.sprache === 'ru' && fuellung === 'frei' && v.h >= 2 && luecken.every(x => x >= 1 && x <= 3)) v.name = 'тактовик';
+  else if (z.sprache === 'ru' && fuellung === 'frei' && v.h >= 3) v.name = 'акцентный стих';
   // drei oder vier Hebungen, Senkung ein- oder zweisilbig (S. 23)
-  else if ((v.h === 3 || v.h === 4) && (fuellung === 'eins' || fuellung === 'zwei' || fuellung === 'einszwei')) v.name = 'Volksliedzeile';
+  else if (z.sprache !== 'ru' && (v.h === 3 || v.h === 4) && (fuellung === 'eins' || fuellung === 'zwei' || fuellung === 'einszwei')) v.name = 'Volksliedzeile';
   return v;
 }
 const VERSNAME = {
@@ -50,6 +66,9 @@ const VERSNAME = {
   Hexameter: 'sechs Hebungen ohne Auftakt, nach der fünften zwei Senkungen (Hexameter)',
   Pentameter: 'sechs Hebungen, Hebungen 3 und 4 sowie Schluss ohne Senkung dazwischen (Pentameter)',
   Volksliedzeile: 'Volksliedzeile',
+  'дольник': 'дольник – zwischen den Hebungen stehen ein oder zwei Silben',
+  'тактовик': 'тактовик – zwischen den Hebungen stehen ein bis drei Silben',
+  'акцентный стих': 'акцентный стих – nur die Zahl der Hebungen liegt fest',
 };
 export function versText(v) {
   if (!v) return '';
@@ -117,13 +136,44 @@ export function strophenform(Z) {
   const englisch = anteil(Z, z => z.sprache === 'en') >= MEHRHEIT, hg = h.join('');
   // Russische Strophen: nur bei überwiegend russischen Zeilen; deutsche Formen (Volksliedstrophe, Knittelvers) dann aus
   const russisch = anteil(Z, z => z.sprache === 'ru') >= MEHRHEIT;
+  // Welche Form für welche Sprache gilt, steht im FORMKATALOG (Feld sprachen) – eine Stelle für Erkennung und Feature-Seite.
+  const spr = russisch ? 'ru' : englisch ? 'en' : 'de', gilt = name => giltFuer(name, spr);
   if (russisch) {
     const ru = (name, text) => ({ name, text, quelle: QRU });
     const vierJambus = z => z.vers && z.vers.h === 4 && z.vers.auftakt === 1 && z.vers.fuellung === 'eins';
+    const vierTrochaeus = z => z.vers && z.vers.h === 4 && z.vers.auftakt === 0 && z.vers.fuellung === 'eins';
     const kad = Z.map(z => z.k).join('');
     // Onegin-Strophe: 14 Zeilen vierhebiger Jambus, AbAb CCdd EffE gg (groß = unbetont endend) – Kreuz-, Paar-, umarmender Reim, Schlusspaar
     if (n === 14 && s === 'ababccddeffegg' && anteil(Z, vierJambus) >= MEHRHEIT)
       return ru('Onegin-Strophe', `Onegin-Strophe – 14 vierhebige Jamben: Kreuzreim, zwei Reimpaare, umarmender Reim, Schlusspaar${kad === 'wmwmwwmmwmmwmm' ? ' (Ausgänge wie bei Puschkin)' : ''}`);
+    // одическая строфа: zehn vierhebige Jamben, Handbuchschreibung АбАб ВВг ДДг – die Odenstrophe Lomonossows und
+    // Derschawins (Квятковский S. 179; die Kadenzen dort nicht angegeben, an „Фелица“ nachgezählt).
+    // Getragen wird die Form von der Kadenzfolge, nicht vom Reimschema: unsere Reimerkennung ist auf heutige Aussprache
+    // geeicht, und in den Oden des 18. Jahrhunderts reimt растет auf совет (ё als е gelesen) und царевна auf
+    // несравненна. Deshalb darf das Schema Lücken haben, solange kein gefundenes Paar der Form widerspricht
+    // (13.11.2026 an Derschawins „Фелица“ geprüft: erkannt wird xaxabbxccx, die Kadenzen stimmen genau).
+    if (n === 10 && kad === 'wmwmwwmwwm' && anteil(Z, vierJambus) >= MEHRHEIT) {
+      const erlaubt = new Set(['0-2', '1-3', '4-5', '6-9', '7-8']), paare = [];
+      for (let i = 0; i < s.length; i++) for (let j = i + 1; j < s.length; j++) if (s[i] !== 'x' && s[i] === s[j]) paare.push(i + '-' + j);
+      if (paare.length >= 3 && paare.every(p => erlaubt.has(p)))
+        return { name: 'одическая строфа', text: `одическая строфа – zehn vierhebige Jamben: Kreuzreim, Reimpaar, dann zwei Reime, die den siebten Vers aufnehmen (АбАб ВВг ДДг)${paare.length < 5 ? ', ' + (5 - paare.length) + ' Reimpaar(e) nicht erkannt' : ''}`, quelle: QKW('179') };
+    }
+    // частушка: vierhebiger Trochäus, die reimenden Zeilen enden daktylisch – daran erkennt man sie, denn trochäische
+    // Vierheber sind im Russischen überall (Квятковский S. 364 f. nennt sie zweizeilig, Бейли 2010 vierzeilig mit
+    // daktylischem Ausgang; beide Zählweisen gelten hier)
+    // Erkannt wird sie an einem daktylischen Reimpaar: zwei Zeilen, die aufeinander reimen und beide mit zwei
+    // unbetonten Silben enden. An Majakowskis „Частушки“ geprüft (13.11.2026) – dort reimt бурка/Петербурга weiblich
+    // und подарены/наскипидаренный daktylisch, es ist also nicht die ganze Strophe daktylisch, nur ein Paar.
+    const daktylPaar = [...new Set(s)].filter(c => c !== 'x')
+      .some(c => { const i = [...s].map((x, k) => (x === c ? k : -1)).filter(k => k >= 0); return i.length >= 2 && i.every(k => Z[k].k === 'd'); });
+    if ((n === 2 || n === 4) && anteil(Z, vierTrochaeus) >= MEHRHEIT && daktylPaar)
+      return { name: 'частушка', text: `частушка – ${n} Zeilen vierhebiger Trochäus mit daktylischem Reimpaar (zwei unbetonte Silben am Ende)`, quelle: `${QKW('364 f.')}; Бейли, Избранные статьи по русскому народному стиху (2010)` };
+    // раёшный стих (лубочный стих): Paarreim bei ungleich langen Zeilen ohne Maß – der Sprechvers des Jahrmarkts.
+    // Gaspárow stellt ihn mit dem deutschen Knittelvers an dieselbe Stelle (говорной стих); gleich ist der Paarreim und
+    // der sprechende Ton, nicht die Länge: zum gleichsilbigen Knittel gibt es keine russische Entsprechung, hier trägt
+    // der Reim allein. Prüfbar nur negativ, deshalb steht die Bedingung am Ende des russischen Blocks.
+    if (n >= 2 && paarreim(s) && new Set(h).size >= 2 && anteil(Z, z => z.vers && z.vers.fuellung === 'frei') >= 0.5)
+      return { name: 'раёшный стих', text: `раёшный стих – ${n} Zeilen im Paarreim, ungleich lang und ohne Maß (Sprechvers; Gegenstück zum Knittelvers)`, quelle: 'Орлицкий, Русский раёшный стих (2017), S. 160; Петров 2024, S. 186 nach Гаспаров 1984, S. 26' };
   }
   if (englisch) {
     const en = (name, text) => ({ name, text, quelle: QEN });
@@ -143,10 +193,13 @@ export function strophenform(Z) {
       return en('Heroic Couplets', `${n} Zeilen fünfhebiger Jambus in Reimpaaren (Heroic Couplets)`);
   }
   // Chevy-Chase-Strophe: Hebungen 4-3-4-3, Senkungen ein- oder zweisilbig, alle Zeilen enden betont (S. 41)
-  if (n === 4 && s === 'abab' && h.join('') === '4343' && Z.every(z => z.k === 'm') && anteil(Z, liedFuellung) >= MEHRHEIT)
+  // nicht für russische Strophen: die Chevy-Chase-Strophe ist eine schottisch-deutsche Form, und 4-3-4-3 ist im
+  // Russischen bloß ein verbreitetes Maß ohne diesen Namen (13.11.2026 an RIFMA aufgefallen – zwei russische Strophen
+  // trugen den Namen). Die russische Entsprechung ist in der Literatur nicht belegt, also bleibt es bei der Beschreibung.
+  if (gilt('Chevy-Chase-Strophe') && n === 4 && s === 'abab' && h.join('') === '4343' && Z.every(z => z.k === 'm') && anteil(Z, liedFuellung) >= MEHRHEIT)
     return form('Chevy-Chase-Strophe', `vier Zeilen mit 4-3-4-3 Hebungen, alle betont endend, Kreuzreim (Chevy-Chase-Strophe)`, '41');
   // Volksliedstrophe: vier Volksliedzeilen im Kreuzreim (S. 40)
-  if (!englisch && !russisch && n === 4 && s === 'abab' && anteil(Z, z => z.vers && z.vers.name === 'Volksliedzeile') >= MEHRHEIT)
+  if (gilt('Volksliedstrophe') && n === 4 && s === 'abab' && anteil(Z, z => z.vers && z.vers.name === 'Volksliedzeile') >= MEHRHEIT)
     return form('Volksliedstrophe', `Volksliedstrophe – vier Zeilen mit drei oder vier Hebungen, Kreuzreim · Hebungen ${hebungsgang(Z)}`, '40');
   // Ritornell: drei Zeilen, erste und dritte reimen, die erste kürzer (S. 43)
   if (n === 3 && s === 'axa' && h[0] < h[1] && h[0] < h[2])
@@ -168,7 +221,7 @@ export function strophenform(Z) {
     if (a.name && a.name === b.name) return form(a.name, `zwei Vierzeiler, je ${a.text.replace(/ · Hebungen.*$/, '')} · Hebungen ${hebungsgang(Z)}`, a.quelle.replace(/^.*S\. /, ''));
   }
   // Knittelverse: vierhebig, paarweise gereimt, Füllung frei; Hans Sachs zählte 8 oder 9 Silben (S. 22)
-  if (!englisch && !russisch && n >= 2 && /^((.)\2)+$/.test(s) && !/x/.test(s) && anteil(Z, z => z.h === 4) >= MEHRHEIT && !Z.every(z => z.vers && z.vers.fuellung === 'eins')) {
+  if (gilt('Knittelvers') && n >= 2 && /^((.)\2)+$/.test(s) && !/x/.test(s) && anteil(Z, z => z.h === 4) >= MEHRHEIT && !Z.every(z => z.vers && z.vers.fuellung === 'eins')) {
     const streng = Z.every(z => z.n === (z.k === 'm' ? 8 : 9));
     return form('Knittelvers', `${n} Zeilen Knittelvers – vierhebig, Paarreim, ${streng ? 'acht oder neun Silben (strenger Knittel)' : 'freie Füllung'}`, '22');
   }
@@ -250,40 +303,67 @@ export function formen(zeilen, roh) {
 // ---- Katalog für die Oberfläche: je Form eine Skizze ----
 // bild: je Zeile „Muster|Reim“ – S Hebung, W Senkung, / Einschnitt (Zäsur); Reim a, b … (x = ohne Reim, Großbuchstabe =
 // die Zeile kehrt wörtlich wieder); '' = Strophenpause. Die Skizzen zeigen die Grundform, nicht jede erlaubte Abweichung.
+// sprachen: für welche Textsprachen die Form überhaupt gefunden wird. Das ist keine Beschreibung, sondern die Quelle:
+// die Erkennung oben fragt über giltFuer() hier nach, und die Feature-Seite baut ihre Listen daraus (bin/formenlisten.mjs).
+// Wer eine Form zusätzlich für eine Sprache zulässt, ändert nur diese Zeile – nicht zwei Stellen.
+const ALLE = ['de', 'en', 'ru'], DE = ['de'], EN = ['en'], RU = ['ru'], DEEN = ['de', 'en'];
 const J5w = 'WSWSWSWSWSW', J5m = 'WSWSWSWSWS';
 export const FORMKATALOG = [
-  { ebene: 'Versfuß', name: 'Jambus', text: 'Senkung, Hebung – der Vers steigt an', quelle: Q(26), bild: ['WSWSWSWS|x'] },
-  { ebene: 'Versfuß', name: 'Trochäus', text: 'Hebung, Senkung – der Vers fällt', quelle: Q(26), bild: ['SWSWSWSW|x'] },
-  { ebene: 'Versfuß', name: 'Daktylus', text: 'Hebung und zwei Senkungen', quelle: Q(26), bild: ['SWWSWWSWWSWW|x'] },
-  { ebene: 'Versfuß', name: 'Anapäst', text: 'zwei Senkungen, dann die Hebung', quelle: Q(26), bild: ['WWSWWSWWSWWS|x'] },
-  { ebene: 'Versform', name: 'Volksliedvers', text: 'drei oder vier Hebungen, dazwischen ein oder zwei Senkungen', quelle: Q(23), bild: ['WSWWSWSWWS|x'] },
-  { ebene: 'Versform', name: 'Knittelvers', text: 'vier Hebungen, Senkungen frei (auch keine oder drei), paarweise gereimt', quelle: Q(22), bild: ['WSWWWSSWS|a', 'WWSWSWWSWS|a'] },
-  { ebene: 'Versform', name: 'Blankvers', text: 'fünf Hebungen, jambisch, ohne Reim', quelle: Q('28 f.'), bild: [J5w + '|x', J5m + '|x'] },
-  { ebene: 'Versform', name: 'Alexandriner', text: 'sechs Hebungen, jambisch, Einschnitt nach der dritten Hebung', quelle: Q(31), bild: ['WSWSWS/WSWSWSW|a', 'WSWSWS/WSWSWSW|a'] },
-  { ebene: 'Versform', name: 'Hexameter', text: 'sechs Hebungen ohne Auftakt, Senkungen ein- oder zweisilbig, nach der fünften Hebung zwei', quelle: Q(24), bild: ['SWWSWWSWWSWWSWWSW|x'] },
-  { ebene: 'Versform', name: 'Pentameter', text: 'sechs Hebungen, nach der dritten und am Schluss ohne Senkung', quelle: Q(26), bild: ['SWWSWWS/SWWSWWS|x'] },
-  { ebene: 'Versform', name: 'freie Rhythmen', text: 'ohne Reim, Zahl der Hebungen und Senkungen frei', quelle: Q(22), bild: ['WSWWSWS|x', 'SWWWSWSWWSWWS|x', 'WSWSWWS|x'] },
-  { ebene: 'Strophenform', name: 'Volksliedstrophe', text: 'vier Volksliedverse im Kreuzreim, meist abwechselnd unbetont und betont endend', quelle: Q(40), bild: ['WSWSWSW|a', 'WSWSWS|b', 'WSWWSWSW|a', 'WSWSWWS|b'] },
-  { ebene: 'Strophenform', name: 'Chevy-Chase-Strophe', text: 'vier Zeilen mit 4-3-4-3 Hebungen, alle betont endend, Kreuzreim', quelle: Q(41), bild: ['WSWSWWSWS|a', 'WSWSWS|b', 'WSWWSWSWS|a', 'WSWSWWS|b'] },
-  { ebene: 'Strophenform', name: 'Schweifreimstrophe', text: 'sechs Zeilen, zwei Reimpaare, die je eine Zeile umschließen: aabccb', quelle: Q(90), bild: ['WSWSWSWS|a', 'WSWSWSWS|a', 'WSWSWSW|b', 'WSWSWSWS|c', 'WSWSWSWS|c', 'WSWSWSW|b'] },
-  { ebene: 'Strophenform', name: 'Ritornell', text: 'drei Zeilen, die erste kurz, erste und dritte reimen', quelle: Q(43), bild: ['SWWSW|a', J5w + '|x', J5w + '|a'] },
-  { ebene: 'Strophenform', name: 'Terzine', text: 'Dreizeiler aba bcb cdc …, der mittlere Reim kehrt in der nächsten Strophe außen wieder', quelle: Q(42), bild: [J5w + '|a', J5w + '|b', J5w + '|a', '', J5w + '|b', J5w + '|c', J5w + '|b', '', J5w + '|c', J5w + '|d', J5w + '|c'] },
-  { ebene: 'Strophenform', name: 'Stanze', text: 'acht fünfhebige Jamben, dreimal Kreuzreim, dann ein Reimpaar', quelle: Q(46), bild: [J5w + '|a', J5m + '|b', J5w + '|a', J5m + '|b', J5w + '|a', J5m + '|b', J5w + '|c', J5w + '|c'] },
-  { ebene: 'Strophenform', name: 'Siziliane', text: 'acht fünfhebige Jamben, viermal Kreuzreim auf nur zwei Klänge', quelle: Q(48), bild: [J5w + '|a', J5m + '|b', J5w + '|a', J5m + '|b', J5w + '|a', J5m + '|b', J5w + '|a', J5m + '|b'] },
-  { ebene: 'Strophenform', name: 'Spenser-Stanze', text: 'neun Zeilen ababbcbc c, die letzte eine Hebung länger', quelle: Q('48 f.'), bild: [J5m + '|a', J5m + '|b', J5m + '|a', J5m + '|b', J5m + '|b', J5m + '|c', J5m + '|b', J5m + '|c', J5m + 'WS|c'] },
-  { ebene: 'Strophenform', name: 'Sonett', text: '14 Zeilen: zwei Vierzeiler und zwei Dreizeiler, meist fünfhebig jambisch', quelle: Q(62), bild: [J5w + '|a', J5m + '|b', J5m + '|b', J5w + '|a', '', J5w + '|a', J5m + '|b', J5m + '|b', J5w + '|a', '', J5w + '|c', J5m + '|d', J5w + '|c', '', J5m + '|d', J5w + '|c', J5m + '|d'] },
-  { ebene: 'Strophenform', name: 'Triolett', text: 'acht Zeilen auf zwei Reime; die erste kehrt als vierte und siebte wieder, die zweite als achte', quelle: Q(53), bild: ['WSWSWSWS|A', 'WSWSWSWSW|B', 'WSWSWSWS|a', 'WSWSWSWS|A', 'WSWSWSWS|a', 'WSWSWSWSW|b', 'WSWSWSWS|A', 'WSWSWSWSW|B'] },
-  { ebene: 'Strophenform', name: 'Ghasel', text: 'Verspaare; nach dem ersten Reimpaar reimen alle geraden Zeilen auf denselben Klang, die ungeraden nicht', quelle: Q(56), bild: [J5m + '|a', J5m + '|a', J5w + '|x', J5m + '|a', J5w + '|x', J5m + '|a'] },
-  { ebene: 'Strophenform', name: 'Distichon', text: 'ein Hexameter und ein Pentameter', quelle: Q(49), bild: ['SWWSWWSWWSWWSWWSW|x', 'SWWSWWS/SWWSWWS|x'] },
-  { ebene: 'Strophenform', name: 'sapphische Odenstrophe', text: 'drei elfsilbige Verse und ein kurzer Schlussvers, ohne Reim', quelle: QODE, bild: ['SWSWSWWSWSW|x', 'SWSWSWWSWSW|x', 'SWSWSWWSWSW|x', 'SWWSW|x'] },
-  { ebene: 'Strophenform', name: 'alkäische Odenstrophe', text: 'zwei Elfsilbler, ein jambischer Neunsilbler, ein fallender Zehnsilbler, ohne Reim', quelle: QODE, bild: ['WSWSWSWWSWS|x', 'WSWSWSWWSWS|x', 'WSWSWSWSW|x', 'SWWSWWSWSW|x'] },
-  { ebene: 'Strophenform', name: 'asklepiadeische Odenstrophe', text: 'zwei Zwölfsilbler mit zwei Hebungen nebeneinander in der Mitte, dann sieben und acht Silben, ohne Reim', quelle: QODE, bild: ['SWSWWS/SWWSWS|x', 'SWSWWS/SWWSWS|x', 'SWSWWSW|x', 'SWSWWSWS|x'] },
-  { ebene: 'Strophenform', name: 'Onegin-Strophe', text: '14 vierhebige Jamben: Kreuzreim, zwei Reimpaare, umarmender Reim, Schlusspaar (AbAb CCdd EffE gg, groß = unbetont endend)', quelle: QRU,
+  { ebene: 'Versfuß', sprachen: ALLE, name: 'Jambus', text: 'Senkung, Hebung – der Vers steigt an', quelle: Q(26), bild: ['WSWSWSWS|x'] },
+  { ebene: 'Versfuß', sprachen: ALLE, name: 'Trochäus', text: 'Hebung, Senkung – der Vers fällt', quelle: Q(26), bild: ['SWSWSWSW|x'] },
+  { ebene: 'Versfuß', sprachen: ALLE, name: 'Daktylus', text: 'Hebung und zwei Senkungen', quelle: Q(26), bild: ['SWWSWWSWWSWW|x'] },
+  { ebene: 'Versfuß', sprachen: ALLE, name: 'Anapäst', text: 'zwei Senkungen, dann die Hebung', quelle: Q(26), bild: ['WWSWWSWWSWWS|x'] },
+  { ebene: 'Versform', sprachen: DEEN, name: 'Volksliedvers', text: 'drei oder vier Hebungen, dazwischen ein oder zwei Senkungen', quelle: Q(23), bild: ['WSWWSWSWWS|x'] },
+  { ebene: 'Versform', sprachen: DE, name: 'Knittelvers', text: 'vier Hebungen, Senkungen frei (auch keine oder drei), paarweise gereimt', quelle: Q(22), bild: ['WSWWWSSWS|a', 'WWSWSWWSWS|a'] },
+  { ebene: 'Versform', sprachen: ALLE, name: 'Blankvers', text: 'fünf Hebungen, jambisch, ohne Reim', quelle: Q('28 f.'), bild: [J5w + '|x', J5m + '|x'] },
+  // Russische Versformen: die beiden gelockerten Maße und der Sprechvers. Gaspárow stellt den раёшный стих mit dem
+  // deutschen Knittelvers an dieselbe Stelle (говорной стих); gleich ist der Paarreim, nicht die Zeilenlänge.
+  { ebene: 'Versform', sprachen: RU, name: 'дольник', text: 'die Zahl der Hebungen liegt fest, zwischen ihnen stehen ein oder zwei Silben', quelle: 'Гаспаров, Очерк истории русского стиха (2005 [1969]), S. 51', bild: ['WSWSWWSWS|x', 'WSWWSWSWS|x'] },
+  { ebene: 'Versform', sprachen: RU, name: 'тактовик', text: 'die Zahl der Hebungen liegt fest, zwischen ihnen stehen ein bis drei Silben', quelle: 'Гаспаров, Очерк истории русского стиха (2005 [1969]), S. 51; Бойков/Каряева/Пильщиков 2019, S. 128–131', bild: ['WSWWWSWSWWS|x', 'WSWWSWWWSWS|x'] },
+  // акцентный стих wird in versmass() erkannt (Füllung frei, mindestens drei Hebungen), stand aber als einzige erkannte
+  // Form nicht im Katalog – nachgetragen am 14.11.2026, als die Feature-Seite ihre Listen von hier bezog.
+  { ebene: 'Versform', sprachen: RU, name: 'акцентный стих', text: 'nur die Zahl der Hebungen liegt fest, die Senkungen dazwischen sind frei', quelle: 'Гаспаров, Очерк истории русского стиха (2005 [1969]), S. 51', bild: ['WSWWWSWSWWWS|x', 'SWWSWSWWWWS|x'] },
+  { ebene: 'Versform', sprachen: RU, name: 'раёшный стих', text: 'Paarreim bei ungleich langen Zeilen ohne Maß – der Sprechvers des Jahrmarkts; Gegenstück zum Knittelvers', quelle: 'Орлицкий, Русский раёшный стих (2017), S. 160; Петров 2024, S. 186 nach Гаспаров 1984, S. 26', bild: ['WSWWSWSWWS|a', 'SWSWWWSWSWWSW|a'] },
+  { ebene: 'Versform', sprachen: ALLE, name: 'Alexandriner', text: 'sechs Hebungen, jambisch, Einschnitt nach der dritten Hebung', quelle: Q(31), bild: ['WSWSWS/WSWSWSW|a', 'WSWSWS/WSWSWSW|a'] },
+  { ebene: 'Versform', sprachen: ALLE, name: 'Hexameter', text: 'sechs Hebungen ohne Auftakt, Senkungen ein- oder zweisilbig, nach der fünften Hebung zwei', quelle: Q(24), bild: ['SWWSWWSWWSWWSWWSW|x'] },
+  { ebene: 'Versform', sprachen: ALLE, name: 'Pentameter', text: 'sechs Hebungen, nach der dritten und am Schluss ohne Senkung', quelle: Q(26), bild: ['SWWSWWS/SWWSWWS|x'] },
+  { ebene: 'Versform', sprachen: ALLE, name: 'freie Rhythmen', text: 'ohne Reim, Zahl der Hebungen und Senkungen frei', quelle: Q(22), bild: ['WSWWSWS|x', 'SWWWSWSWWSWWS|x', 'WSWSWWS|x'] },
+  { ebene: 'Strophenform', sprachen: DE, name: 'Volksliedstrophe', text: 'vier Volksliedverse im Kreuzreim, meist abwechselnd unbetont und betont endend', quelle: Q(40), bild: ['WSWSWSW|a', 'WSWSWS|b', 'WSWWSWSW|a', 'WSWSWWS|b'] },
+  { ebene: 'Strophenform', sprachen: DEEN, name: 'Chevy-Chase-Strophe', text: 'vier Zeilen mit 4-3-4-3 Hebungen, alle betont endend, Kreuzreim', quelle: Q(41), bild: ['WSWSWWSWS|a', 'WSWSWS|b', 'WSWWSWSWS|a', 'WSWSWWS|b'] },
+  { ebene: 'Strophenform', sprachen: DE, name: 'Schweifreimstrophe', text: 'sechs Zeilen, zwei Reimpaare, die je eine Zeile umschließen: aabccb', quelle: Q(90), bild: ['WSWSWSWS|a', 'WSWSWSWS|a', 'WSWSWSW|b', 'WSWSWSWS|c', 'WSWSWSWS|c', 'WSWSWSW|b'] },
+  { ebene: 'Strophenform', sprachen: ALLE, name: 'Ritornell', text: 'drei Zeilen, die erste kurz, erste und dritte reimen', quelle: Q(43), bild: ['SWWSW|a', J5w + '|x', J5w + '|a'] },
+  { ebene: 'Strophenform', sprachen: ALLE, name: 'Terzine', text: 'Dreizeiler aba bcb cdc …, der mittlere Reim kehrt in der nächsten Strophe außen wieder', quelle: Q(42), bild: [J5w + '|a', J5w + '|b', J5w + '|a', '', J5w + '|b', J5w + '|c', J5w + '|b', '', J5w + '|c', J5w + '|d', J5w + '|c'] },
+  { ebene: 'Strophenform', sprachen: ALLE, name: 'Stanze', text: 'acht fünfhebige Jamben, dreimal Kreuzreim, dann ein Reimpaar', quelle: Q(46), bild: [J5w + '|a', J5m + '|b', J5w + '|a', J5m + '|b', J5w + '|a', J5m + '|b', J5w + '|c', J5w + '|c'] },
+  { ebene: 'Strophenform', sprachen: ALLE, name: 'Siziliane', text: 'acht fünfhebige Jamben, viermal Kreuzreim auf nur zwei Klänge', quelle: Q(48), bild: [J5w + '|a', J5m + '|b', J5w + '|a', J5m + '|b', J5w + '|a', J5m + '|b', J5w + '|a', J5m + '|b'] },
+  { ebene: 'Strophenform', sprachen: ALLE, name: 'Spenser-Stanze', text: 'neun Zeilen ababbcbc c, die letzte eine Hebung länger', quelle: Q('48 f.'), bild: [J5m + '|a', J5m + '|b', J5m + '|a', J5m + '|b', J5m + '|b', J5m + '|c', J5m + '|b', J5m + '|c', J5m + 'WS|c'] },
+  { ebene: 'Strophenform', sprachen: ALLE, name: 'Sonett', text: '14 Zeilen: zwei Vierzeiler und zwei Dreizeiler, meist fünfhebig jambisch', quelle: Q(62), bild: [J5w + '|a', J5m + '|b', J5m + '|b', J5w + '|a', '', J5w + '|a', J5m + '|b', J5m + '|b', J5w + '|a', '', J5w + '|c', J5m + '|d', J5w + '|c', '', J5m + '|d', J5w + '|c', J5m + '|d'] },
+  { ebene: 'Strophenform', sprachen: ALLE, name: 'Triolett', text: 'acht Zeilen auf zwei Reime; die erste kehrt als vierte und siebte wieder, die zweite als achte', quelle: Q(53), bild: ['WSWSWSWS|A', 'WSWSWSWSW|B', 'WSWSWSWS|a', 'WSWSWSWS|A', 'WSWSWSWS|a', 'WSWSWSWSW|b', 'WSWSWSWS|A', 'WSWSWSWSW|B'] },
+  { ebene: 'Strophenform', sprachen: ALLE, name: 'Ghasel', text: 'Verspaare; nach dem ersten Reimpaar reimen alle geraden Zeilen auf denselben Klang, die ungeraden nicht', quelle: Q(56), bild: [J5m + '|a', J5m + '|a', J5w + '|x', J5m + '|a', J5w + '|x', J5m + '|a'] },
+  { ebene: 'Strophenform', sprachen: ALLE, name: 'Distichon', text: 'ein Hexameter und ein Pentameter', quelle: Q(49), bild: ['SWWSWWSWWSWWSWWSW|x', 'SWWSWWS/SWWSWWS|x'] },
+  { ebene: 'Strophenform', sprachen: ALLE, name: 'sapphische Odenstrophe', text: 'drei elfsilbige Verse und ein kurzer Schlussvers, ohne Reim', quelle: QODE, bild: ['SWSWSWWSWSW|x', 'SWSWSWWSWSW|x', 'SWSWSWWSWSW|x', 'SWWSW|x'] },
+  { ebene: 'Strophenform', sprachen: ALLE, name: 'alkäische Odenstrophe', text: 'zwei Elfsilbler, ein jambischer Neunsilbler, ein fallender Zehnsilbler, ohne Reim', quelle: QODE, bild: ['WSWSWSWWSWS|x', 'WSWSWSWWSWS|x', 'WSWSWSWSW|x', 'SWWSWWSWSW|x'] },
+  { ebene: 'Strophenform', sprachen: ALLE, name: 'asklepiadeische Odenstrophe', text: 'zwei Zwölfsilbler mit zwei Hebungen nebeneinander in der Mitte, dann sieben und acht Silben, ohne Reim', quelle: QODE, bild: ['SWSWWS/SWWSWS|x', 'SWSWWS/SWWSWS|x', 'SWSWWSW|x', 'SWSWWSWS|x'] },
+  { ebene: 'Strophenform', sprachen: RU, name: 'Onegin-Strophe', text: '14 vierhebige Jamben: Kreuzreim, zwei Reimpaare, umarmender Reim, Schlusspaar (AbAb CCdd EffE gg, groß = unbetont endend)', quelle: QRU,
     bild: ['WSWSWSWSW|a', 'WSWSWSWS|b', 'WSWSWSWSW|a', 'WSWSWSWS|b', 'WSWSWSWSW|c', 'WSWSWSWSW|c', 'WSWSWSWS|d', 'WSWSWSWS|d', 'WSWSWSWSW|e', 'WSWSWSWS|f', 'WSWSWSWS|f', 'WSWSWSWSW|e', 'WSWSWSWS|g', 'WSWSWSWS|g'] },
-  { ebene: 'Strophenform', name: 'Common Metre', text: 'englische Balladenstrophe: vier Zeilen mit 4-3-4-3 Hebungen, Kreuzreim oder nur Zeile 2 und 4', quelle: QEN, bild: ['WSWSWSWS|x', 'WSWSWS|a', 'WSWSWSWS|x', 'WSWSWS|a'] },
-  { ebene: 'Strophenform', name: 'Short Metre', text: 'vier Zeilen mit 3-3-4-3 Hebungen', quelle: QEN, bild: ['WSWSWS|x', 'WSWSWS|a', 'WSWSWSWS|x', 'WSWSWS|a'] },
-  { ebene: 'Strophenform', name: 'Long Metre', text: 'vier jambische Vierheber, Kreuz- oder Paarreim', quelle: QEN, bild: ['WSWSWSWS|a', 'WSWSWSWS|b', 'WSWSWSWS|a', 'WSWSWSWS|b'] },
-  { ebene: 'Strophenform', name: 'Heroic Couplets', text: 'fünfhebige Jamben in Reimpaaren', quelle: QEN, bild: [J5m + '|a', J5m + '|a'] },
-  { ebene: 'Strophenform', name: 'Rhyme Royal', text: 'sieben fünfhebige Jamben, Reim ababbcc', quelle: QEN, bild: [J5m + '|a', J5m + '|b', J5m + '|a', J5m + '|b', J5m + '|b', J5m + '|c', J5m + '|c'] },
-  { ebene: 'Strophenform', name: 'Limerick', text: 'fünf Zeilen, Reim aabba, die dritte und vierte kürzer', quelle: QEN, bild: ['WSWWSWWS|a', 'WSWWSWWS|a', 'WSWWS|b', 'WSWWS|b', 'WSWWSWWS|a'] },
+  // Russische Formen (13.11.2026). Die Handbuchschreibung АбАб steht im Text; die Kadenz liegt bei uns im eigenen Feld
+  // und wird aus dem Zeilenmuster gelesen (eine Senkung am Ende = weiblich, zwei = daktylisch).
+  { ebene: 'Strophenform', sprachen: RU, name: 'одическая строфа', text: 'zehn vierhebige Jamben: Kreuzreim, Reimpaar, dann zwei Reime, die den siebten Vers aufnehmen (АбАб ВВг ДДг) – die Odenstrophe Lomonossows und Derschawins', quelle: QKW('179'),
+    bild: ['WSWSWSWSW|a', 'WSWSWSWS|b', 'WSWSWSWSW|a', 'WSWSWSWS|b', 'WSWSWSWSW|c', 'WSWSWSWSW|c', 'WSWSWSWS|d', 'WSWSWSWSW|e', 'WSWSWSWSW|e', 'WSWSWSWS|d'] },
+  { ebene: 'Strophenform', sprachen: RU, name: 'частушка', text: 'vier Zeilen vierhebiger Trochäus, die reimenden Zeilen enden daktylisch (zwei unbetonte Silben) – die gesungene Spottstrophe; auch zweizeilig gezählt', quelle: `${QKW('364 f.')}; Бейли, Избранные статьи по русскому народному стиху (2010)`,
+    bild: ['SWSWSWSW|x', 'SWSWSWSWW|a', 'SWSWSWSW|x', 'SWSWSWSWW|a'] },
+  { ebene: 'Strophenform', sprachen: EN, name: 'Common Metre', text: 'englische Balladenstrophe: vier Zeilen mit 4-3-4-3 Hebungen, Kreuzreim oder nur Zeile 2 und 4', quelle: QEN, bild: ['WSWSWSWS|x', 'WSWSWS|a', 'WSWSWSWS|x', 'WSWSWS|a'] },
+  { ebene: 'Strophenform', sprachen: EN, name: 'Short Metre', text: 'vier Zeilen mit 3-3-4-3 Hebungen', quelle: QEN, bild: ['WSWSWS|x', 'WSWSWS|a', 'WSWSWSWS|x', 'WSWSWS|a'] },
+  { ebene: 'Strophenform', sprachen: EN, name: 'Long Metre', text: 'vier jambische Vierheber, Kreuz- oder Paarreim', quelle: QEN, bild: ['WSWSWSWS|a', 'WSWSWSWS|b', 'WSWSWSWS|a', 'WSWSWSWS|b'] },
+  { ebene: 'Strophenform', sprachen: EN, name: 'Heroic Couplets', text: 'fünfhebige Jamben in Reimpaaren', quelle: QEN, bild: [J5m + '|a', J5m + '|a'] },
+  { ebene: 'Strophenform', sprachen: EN, name: 'Rhyme Royal', text: 'sieben fünfhebige Jamben, Reim ababbcc', quelle: QEN, bild: [J5m + '|a', J5m + '|b', J5m + '|a', J5m + '|b', J5m + '|b', J5m + '|c', J5m + '|c'] },
+  { ebene: 'Strophenform', sprachen: EN, name: 'Limerick', text: 'fünf Zeilen, Reim aabba, die dritte und vierte kürzer', quelle: QEN, bild: ['WSWWSWWS|a', 'WSWWSWWS|a', 'WSWWS|b', 'WSWWS|b', 'WSWWSWWS|a'] },
 ];
+
+// Gilt die Form für diese Textsprache? Einzige Quelle ist das Feld sprachen im FORMKATALOG; die Erkennung oben fragt
+// hier nach, und bin/formenlisten.mjs baut daraus die Listen der Feature-Seite. Ein unbekannter Name ist ein Tippfehler
+// und soll auffallen, statt die Form stillschweigend abzuschalten.
+export function giltFuer(name, sprache) {
+  const f = FORMKATALOG.find(x => x.name === name);
+  if (!f) throw new Error('giltFuer: unbekannte Form ' + name);
+  return f.sprachen.includes(sprache);
+}

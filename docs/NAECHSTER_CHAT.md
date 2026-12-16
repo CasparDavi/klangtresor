@@ -10465,3 +10465,23 @@ Textentwicklung in der KlangFeder, das hat mit dem Tresor nichts zu tun.
   Kartenreihen ganz über der Abspielleiste stehen — je Spaltenzahl an einer echten Karte gemessen. Fire TV: 8 mit
   Adressleiste, 9 im Vollbild. Eine gespeicherte 6 ohne `mysuno-spalten-gewaehlt` gilt als nicht gewählt.
 - **Vollbildknopf im Kopf** (`#kopfvoll`): der ganze Tresor ohne Adressleiste; die Bühne beendet nur ihr eigenes Vollbild.
+
+# 16.12.2026 — Kern 2026-12-16.3 aus der KlangFeder
+
+Übernommen auf Caspar_Ds Wort („gib der KlangFeder Bescheid … dann könntest du auch schon damit weitermachen“), nachdem die
+KlangFeder den Kern als fertig gemeldet hat (KlangFeder-Commit dff8b45). Diesmal direkt aus `KlangFeder/kern/` und
+`KlangFeder/web/blatt.js`, nicht aus `docs/an-klangtresor/` (dort liegt noch 2026-11-13.2).
+
+- **`bin/textanalyse/`**: alle Dateien, die `analyse.mjs`, `steckbrief.mjs`, `sprache.mjs`, `version.mjs` und
+  `daten-pruefen.mjs` brauchen; neu `klangketten.mjs`, `fluss.mjs`, `bindestrich.mjs`, `lautschrift.mjs`. Die
+  Duden-Betonungsliste bleibt weiter draußen (.gitignore, Caspar_D 11.11.2026). Was die KlangFeder nur aus ihrem
+  eigenen `daten/` liest (Lautdatenbank, Bindestrich-Häufigkeiten), fehlt hier; der Kern rechnet dann ohne, wie bisher.
+  `daten.json` unverändert: keine neuen Wörterbücher.
+- **`web/klangfeder-blatt.js`** = KlangFeder `web/blatt.js` (VERSION 2026-12-16.1): Reimfarben beginnen mit Grün,
+  Orange zuletzt; gereimte Zeilenanfänge unterstrichen wie Binnenreim. Die Wiederholungszeichen |: … :| und ihr
+  Wortabstand (`body.mitecken`) erscheinen nur, wenn der Gastgeber Klangketten einschaltet (`o.ketten`) — der
+  KlangTresor tut das nicht, darum keine CSS dafür. Klangketten-Pillen wären ein eigener Wunsch.
+- **Soll-Test** (`labor/textanalyse/soll.mjs`): Stars of the deep Reimfolge wie KlangFeder/pruef/soll.mjs; grün.
+- **Stichprobe** (10 neueste + Rusalka + Stars, alt gegen neu): fehlerfrei, je Lied 30–100 ms; Reime in zwei Liedern
+  anders (eines 32 Zeilen mehr gereimt), Binnenreime in einem 25 → 27, sonst gleich. Der Bestand rechnet sich mit der
+  neuen KERN_VERSION über den eigenen Weg der App neu.

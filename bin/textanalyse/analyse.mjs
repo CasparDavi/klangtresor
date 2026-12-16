@@ -10,6 +10,33 @@ import { reimteilRu, reimStufeRu } from './laute-ru.mjs';
 import { formen } from './formen.mjs';
 
 import { trennstuecke } from './trennung.mjs';
+
+// Kadenz (Ausgang) einer Verszeile: m endet auf der betonten Silbe, w hat eine unbetonte danach, d zwei oder mehr.
+// Die dritte Stufe gilt nur im Russischen. Dort ist die daktylische Kadenz (дактилическая рифма) eine eigene
+// Kategorie der Verslehre (Квятковский 1966, S. 123 f.) und wird absichtlich gesetzt: 2,9 % der RIFMA-Zeilen enden so,
+// und von den Strophen mit einem solchen Ende haben 83 % gleich zwei – sie bauen also ein Reimpaar daraus
+// (gemessen 13.11.2026, docs/PRUEFSTAND.md). Deutsch und Englisch kennen nur männlich und weiblich (Kayser, S. 36 f.);
+// gleitende Ausgänge wie „Liebende“ (1,0 % der deutschen, 0,4 % der englischen Goldzeilen) zählen dort weiter als
+// weiblich – keine stille Änderung, sondern die übliche Einteilung dieser Verslehren.
+// Gezählt wird ab der letzten betonten Silbe. Im Russischen ist das der **Wortton** des letzten Wortes und nicht die
+// letzte Hebung: die Klausel ist dort als Lage der letzten Wortbetonung definiert, und unsere Hebungssuche legt in einer
+// vierhebigen Zeile gern eine Hebung auf die Schlusssilbe („и носки подарены“ – Wortton auf да, Hebung auf ны).
+// Der Wortton kommt aus dem Wörterbuch (97,3 % richtig an RIFMA), die Hebung aus der Metrik (84 % ganze Zeilen).
+export function kadenzAus(muster, sprache, silben = null) {
+  if (!muster.length) return '';
+  const nachWortton = () => {
+    if (!silben || silben.length !== muster.length) return null;
+    for (let i = silben.length - 1; i >= 0; i--) if (silben[i].st === 2) return silben.length - 1 - i;
+    return null;
+  };
+  const schweif = (sprache === 'ru' ? nachWortton() : null) ?? (() => {
+    const letzte = muster.lastIndexOf('S');
+    return letzte < 0 ? null : muster.length - 1 - letzte;
+  })();
+  if (schweif == null) return 'w';
+  return schweif === 0 ? 'm' : schweif >= 2 && sprache === 'ru' ? 'd' : 'w';
+}
+
 // Schreibsilben für die Anzeige: Wort in n Stücke teilen, Grenze vor dem letzten Konsonanten
 // zwischen zwei Vokalgruppen (ch, sch, ck, ph, th, qu bleiben zusammen).
 const VG = /(äu|eu|au|ei|ai|ey|ay|ie|aa|ee|oo|[aeiouäöüyAEIOUÄÖÜY])/g;
@@ -46,6 +73,8 @@ export function schreibSilbenTeilen(wort, n, sprache = 'de') {
 // Für die Oberfläche: je Zeile Silben mit Zeichenpositionen (von/bis in der Rohzeile),
 // Hebungsmuster, Silbenzahl, Hebungen, Kadenz; Reimbuchstaben über alle Zeilen.
 import { letzteSilbeVoll, reimteil, reimteilAb, reimStufe, ipaWort } from './reim-de.mjs';
+import { klangketten } from './klangketten.mjs';
+import { fluss } from './fluss.mjs';
 
 // Reimteil eines Wortes je Sprache (ab = Silbe der metrischen Hebung, sonst letzter Wortton)
 export function reimteilWort(w, sprache = 'de', ab = null) {
@@ -114,7 +143,7 @@ function vokalGeruest(t) {
 }
 // Nur Bauteile trennen Reimabschnitte; Vortragsangaben wie [whisper] oder [baritone] nicht. Seit 2026-11-11.2 auch „Vers 1“
 // (deutsch), „Pre Chorus“ mit Leerzeichen, Epilog/Prolog/Prelude/Coda (im Archiv 19/10/12/7-mal nicht erkannt)
-export const BAUTEIL = /^(verse?\b|strophe|chorus|refrain|pre[\s-]?(?:chorus|refrain)|post[\s-]?(?:chorus|refrain)|bridge|intro|outro|interlude|break|drop|hook|final|instrumental|solo|epilog|prolog|prelude|coda)/i;
+export const BAUTEIL = /^(verse?\b|strophe|chorus|refrain|pre[\s-]?(?:chorus|refrain)|post[\s-]?(?:chorus|refrain)|bridge|intro|outro|interlude|break|drop|hook|final|instrumental|solo|epilog|prolog|prelude|coda|куплет|строфа|припев|предприпев|постприпев|рефрен|бридж|вступление|интро|проигрыш|инструментал|концовка|аутро|кода|финал|соло|хук|пролог|эпилог)/i;
 export function anzeige(text) {
   const spr = spracheText(text).zeilen;     // 'de' | 'en' | 'fremd' je Zeile
   const maskiert = ohneKlammern(text).split('\n');   // alles in [ ] durch Leerzeichen ersetzt, Positionen bleiben
@@ -136,8 +165,12 @@ export function anzeige(text) {
     // Mit Reimschema steht an der letzten betonten Silbe der Reimbuchstabe (A–W) statt X – auch er ist eine betonte Silbe.
     // Am Ende darf statt X ein Reimklang stehen (Jörg, 10.11.2026): „x-x-ICHT“ – groß betont, klein unbetont.
     // „___“ ist eine Lücke ohne Maß: ihr Maß kommt in der Werkbank aus der Partnerzeile; sie zählt keine Silben.
-    const platz = [...ohneRegie.matchAll(/(?<=^|\s)((?:[xX]+|[A-W])(?:-(?:[xX]+|[A-W]))*(?:-[A-Za-zÄÖÜäöüß]{2,})?)(?=[\s.,;:!?…]|$)/g)]
-      .filter(m => m[1].includes('-') && /(?:^|-)[xX]+(?:-|$)/.test(m[1]));
+    // Kyrillisch getippt gilt dasselbe (х-Х-х-А): х und Х sind die Silbe, nicht der 21. Reimbuchstabe – dieselbe
+    // Zweckentfremdung wie beim lateinischen x (Jörg, 14.11.2026: „wir missbrauchen das x und X ja auch als
+    // Silbenzeichen … also können wir cha und Cha auch als Silbenzeichen missbrauchen“). Der Bindestrich bleibt Pflicht,
+    // sonst wäre das russische Wort „А“ („und“) in jeder zweiten Zeile ein Platzhalter.
+    const platz = [...ohneRegie.matchAll(/(?<=^|\s)((?:[xXхХ]+|[A-WА-Я])(?:-(?:[xXхХ]+|[A-WА-Я]))*(?:-[A-Za-zÄÖÜäöüßА-Яа-яЁё]{2,})?)(?=[\s.,;:!?…]|$)/g)]
+      .filter(m => m[1].includes('-') && /(?:^|-)[xXхХ]+(?:-|$)/.test(m[1]));
     for (const m of ohneRegie.matchAll(/_{3,}/g)) platz.push(Object.assign([m[0], m[0]], { index: m.index, luecke: true }));
     const ohnePlatz = platz.reduce((t, m) => t.slice(0, m.index) + ' '.repeat(m[1].length) + t.slice(m.index + m[1].length), ohneRegie);
     // Fremde Schrift (kyrillisch, japanisch …) wird nicht analysiert; sonst deutsch oder englisch je Zeile
@@ -157,7 +190,7 @@ export function anzeige(text) {
         if (p.luecke) continue;
         let pos = p.index;
         for (const seg of p[1].split('-')) {
-          const betont = /^[xX]+$/.test(seg) ? seg.includes('X') : /^[A-W]$/.test(seg) || /^[A-ZÄÖÜ]/.test(seg);
+          const betont = /^[xXхХ]+$/.test(seg) ? /[XХ]/.test(seg) : /^[A-WА-Я]$/.test(seg) || /^[A-ZÄÖÜА-ЯЁ]/.test(seg);
           silben.push({ von: pos, bis: pos + seg.length, st: betont ? 2 : 0, platz: true });
           eingabe.push({ mehrsilbig: true, stufe: betont ? 2 : 0, klasse: null });
           pos += seg.length + 1;
@@ -193,9 +226,10 @@ export function anzeige(text) {
     return {
       typ: 'zeile', sprache, silben, fassung, ...(platz.length ? { platzhalter: platz.length } : {}),
       n: silben.length, h: muster.filter(m => m === 'S').length,
-      k: muster.length ? (muster[muster.length - 1] === 'S' ? 'm' : 'w') : '',
+      k: kadenzAus(muster, sprache, silben),
       letztesWort: letztes ? letztes.w : null, letztesVon: letztes ? letztes.von : null, ...(letztes && letztes.wahl != null ? { letzteBetonung: letztes.wahl } : {}),
-      _woerter: woerter.map(x => ({ w: x.w, von: x.von, bis: x.von + x.w.length, inhalt: x.stufen.length > 1 || (x.einsilberKlasse || 'c') !== 'u' })),
+      _woerter: woerter.map(x => ({ w: x.w, von: x.von, bis: x.von + x.w.length, inhalt: x.stufen.length > 1 || (x.einsilberKlasse || 'c') !== 'u',
+        klein: x.stufen.length < 2 && (x.einsilberKlasse || 'c') !== 'c' || KLEIN_ANFANG[sprache].has(x.w.toLowerCase().replace(/’/g, "'")) })),
       ...(ru && letztes && letztes.varianten && letztes.silbeAb != null ? { _ende: { varianten: letztes.varianten, ab: letztes.silbeAb, eingabe } } : {}),
     };
   });
@@ -229,6 +263,9 @@ export function anzeige(text) {
   });
   wiederholteReime(zeilen, text.split('\n'), abschnittVon);
   binnenreime(zeilen);
+  klangketten(zeilen, abschnittVon, text.split('\n'));   // Stammreim, Alliteration, Assonanz, Pausen (kern/klangketten.mjs)
+  fluss(zeilen, abschnittVon, text.split('\n'));   // Drop-Zeilen, Hebungsdichte, Pausen (kern/fluss.mjs)
+  zeileneinstieg(zeilen, abschnittVon);   // Anapher und Anfangsreim als Klangkette 'einstieg'
   formen(zeilen, text.split('\n'));   // Vers- und Strophenformen (kern/formen.mjs)
   zeilen.forEach(z => { delete z._woerter; delete z._ende; });
   return zeilen;
@@ -259,7 +296,7 @@ function homographReim(zeilen, enden) {
     z.silben.forEach((s, k) => { s.m = muster[k]; });
     z._ende.varianten.forEach(v => { z.silben[ab + v.haupt].st = v.haupt === neu.haupt ? 2 : 0; });
     z.letzteBetonung = neu.haupt; z.fassung = fassung; z.h = muster.filter(m => m === 'S').length;
-    z.k = muster[muster.length - 1] === 'S' ? 'm' : 'w';
+    z.k = kadenzAus(muster, 'ru', z.silben);   // nach der gewählten Lesart des Schlusswortes (Homographen)
     enden[i] = { ...enden[i], ab: neu.haupt };
   });
 }
@@ -315,7 +352,7 @@ function binnenreime(zeilen) {
       // Silbenreim: Vokal der betonten Silbe plus Konsonanten bis zum nächsten Vokal (fal|len ~ Hall)
       // bei bloßem Silbenreim nur die betonte Silbe bis vor den nächsten Vokal markieren (Bräut|igam, Wass|er)
       const silbeBis = rs.von + ((x.w.slice(rs.von - x.von).match(z.sprache === 'ru' ? /^[^аеёиоуыэюя]*[аеёиоуыэюя][\u0300\u0301]?[^аеёиоуыэюя]*/i : /^[^aeiouäöüy]*[aeiouäöüy]+[^aeiouäöüy]*/i) || [''])[0].length || (rs.bis - rs.von));
-      if (rp) posten.push({ i, abschnitt, sprache: z.sprache, w: x.w.toLowerCase(), ende, inhalt: x.inhalt, von: rs.von, bis: x.bis, silbeBis, markBis: 0, voll: rp.voll,
+      if (rp) posten.push({ i, k, abschnitt, sprache: z.sprache, w: x.w.toLowerCase(), ende, inhalt: x.inhalt, von: rs.von, bis: x.bis, silbeBis, markBis: 0, voll: rp.voll,
         silbe: z.sprache === 'en' ? silbeEn(rp) : z.sprache === 'ru' ? rp.silbe : rp.voll.replace(/^([^aɑɐeɛəiɪoɔuʊyʏøœ]*[aɑɐeɛəiɪoɔuʊyʏøœ][ːˑ\u0300-\u036F]*(?:[aɑɐeɛəiɪoɔuʊyʏøœ]\u032F)?[^aɑɐeɛəiɪoɔuʊyʏøœ]*).*$/, '$1'),
         r: ende ? z.reim : null, z });
     });
@@ -337,6 +374,14 @@ function binnenreime(zeilen) {
     }
   }
   for (const x of posten) if (frei(x) && x.r && x.markBis) (x.z.binnen = x.z.binnen || []).push({ von: x.von, bis: x.markBis, r: x.r });
+  // Schlagreim: zwei reimende Wörter direkt nebeneinander („quellende, schwellende“) – als Bogen unter den Strichen, wie der
+  // Haltebogen in der Notenschrift (Jörg, 17.11.2026). von/bis: vom ersten markierten Teil bis zum Ende des zweiten
+  for (const x of posten) {
+    const y = posten.find(p => p.z === x.z && p.k === x.k + 1);
+    if (!y || !x.r || x.r !== y.r || !(x.markBis || x.ende) || !(y.markBis || y.ende)) continue;
+    const l = (x.z.schlag = x.z.schlag || []), vorher = l.find(b => b.r === x.r && b.bis >= x.von);   // Ketten (late great state) als ein Bogen
+    if (vorher) vorher.bis = Math.max(vorher.bis, y.markBis || y.bis); else l.push({ von: x.von, bis: y.markBis || y.bis, r: x.r });
+  }
 }
 
 // Kommandozeile – steht am Ende, weil sie die Konstanten oben braucht
@@ -352,4 +397,57 @@ if (import.meta.url === `file://${process.argv[1]}`) {
     const r = (z.reim || ' ') + (z.reimArt === 'unrein' ? '~' : z.reimArt === 'fast rein' ? '≈' : ' ');
     console.log(`${String(z.n).padStart(2)} ${z.h}H ${z.k} ${r} ${m.padEnd(14)} ${roh[i]}`);
   });
+}
+
+// Zeileneinstieg (Jörg, 17.11.2026: „wenn wir Endreime färben, müssten wir eigentlich den Zeileneinstieg, der reimend oder
+// mehrfach ist, auch hervorheben“): im selben Abschnitt
+//   Wiederholung (Jörg, 16.12.2026) Markiert wird je Zeile so weit, wie sie mit irgendeiner anderen des Abschnitts übereinstimmt, auch bis zum Ende:
+//                - die ganze Zeile kehrt wieder, auch wenn sie nur aus einem Wort besteht („Stahl“ viermal untereinander: „da ist die Wiederholung gewollt“)
+//                - der Anfang ist gleich, und ein Inhaltswort ist dabei: „Ich geh durch … / Ich geh durch …“
+//                - der Anfang besteht nur aus kleinen Wörtern: erst ab drei Zeilen hintereinander („wenn es nicht beabsichtigt wäre, würde ich 3x wenn
+//                  vermeiden“); zweimal „und“ oder „dann“ ist statistisch Zufall (in 47 Liedern 107 Nachbarpaare, beim Mischen der Zeilen 81)
+//                Bis dahin blieb das letzte Wort immer draußen, und die kürzeste Übereinstimmung galt für alle.
+//   Anfangsreim  die ersten Inhaltswörter zweier Zeilen, höchstens eine Zeile auseinander, reimen (Burdorf 2.2.1): „Klingt … / Singt …“
+// Ergebnis als Klangkette { art: 'einstieg', von, bis, wort, g, n, laut, gleich } in z.ketten (gleich: Wiederholung, sonst Anfangsreim) – wie Alliteration und Assonanz.
+// Kleine Wörter, die kern/kleinwoerter-de.mjs, englisch.mjs und russisch.mjs nicht führen, weil sie mehrsilbig oder Ausrufe sind
+const KLEIN_ANFANG = Object.fromEntries(Object.entries({
+  de: `aber oder sondern sowie eine einen einem einer eines keine keinen keinem keiner meine meinen meinem meiner deine deinen deinem deiner seine seinen seinem seiner
+    ihre ihren ihrem ihrer unser unsere unseren unserem unserer euer eure euren eurem eurer diese dieser diesen diesem dieses jeder jede jeden jedem jedes manche mancher
+    alle alles etwas ihnen über unter gegen hinter neben ohne zwischen wegen haben hatte hatten habe werden wurde wurden würde waren wäre können konnte müssen sollen
+    wollen also damit obwohl bevor während nachdem solange sobald warum wieso oh ach ja na hey ah uh yeah`,
+  en: `a about after again against because before behind between beyond every into never only onto over under until upon without any many other another through whatever whenever
+    wherever even maybe oh ah ooh uh yeah hey na la`,
+  ru: `это этот эта эти тот или если когда чтобы потому только уже ещё еще через между перед передо около после против меня тебя себя мною тобою который которая которые
+    мои моя моё мое твои твоя твоё твое свои своя наши наша ваши ваша опять ой ах эх ай ну да`,
+}).map(([k, t]) => [k, new Set(t.split(/\s+/))]));
+function zeileneinstieg(zeilen, abschnittVon) {
+  let g = 0; zeilen.forEach(z => (z.ketten || []).forEach(k => { if (k.g >= g) g = k.g + 1; }));
+  const jeAb = {};
+  zeilen.forEach((z, i) => { if (z.typ === 'zeile' && z._woerter && z._woerter.length) (jeAb[abschnittVon[i]] = jeAb[abschnittVon[i]] || []).push(i); });
+  const kette = (glieder, laut, gleich) => { const nr = g++; for (const [i, von, bis] of glieder) (zeilen[i].ketten = zeilen[i].ketten || []).push({ art: 'einstieg', von, bis, wort: von, g: nr, n: glieder.length, laut, gleich }); };
+  for (const idx of Object.values(jeAb)) {
+    const belegt = new Set();
+    // Wiederholung: je Zeilenpaar die Zahl der gleichen Wörter am Anfang; verbunden sind Zeilen, deren gemeinsamer Anfang genug hergibt
+    const wort = i => zeilen[i]._woerter.map(x => x.w.toLowerCase()), w = new Map(idx.map(i => [i, wort(i)])), weit = new Map(), chef = new Map(idx.map(i => [i, i])), kopf = i => { while (chef.get(i) !== i) i = chef.get(i); return i; };
+    const lauf = idx.map((i, k) => (k && w.get(i)[0] === w.get(idx[k - 1])[0] ? null : k)); for (let k = 1; k < lauf.length; k++) lauf[k] ??= lauf[k - 1];   // Zeilen hintereinander mit demselben ersten Wort
+    const laenge = {}; for (const k of lauf) laenge[k] = (laenge[k] || 0) + 1;
+    for (let a = 0; a < idx.length; a++) for (let b = a + 1; b < idx.length; b++) {
+      const A = w.get(idx[a]), B = w.get(idx[b]); let n = 0; while (n < A.length && n < B.length && A[n] === B[n]) n++; if (!n) continue;
+      if (!(n === A.length && n === B.length || zeilen[idx[a]]._woerter.slice(0, n).some(x => !x.klein) || lauf[a] === lauf[b] && laenge[lauf[a]] >= 3)) continue;
+      for (const i of [idx[a], idx[b]]) weit.set(i, Math.max(weit.get(i) || 0, n)); chef.set(kopf(idx[b]), kopf(idx[a]));
+    }
+    const gleiche = new Map(); for (const i of weit.keys()) (gleiche.get(kopf(i)) || gleiche.set(kopf(i), []).get(kopf(i))).push(i);
+    for (const l of gleiche.values()) { l.sort((a, b) => a - b); for (const i of l) belegt.add(i); kette(l.map(i => { const x = zeilen[i]._woerter; return [i, x[0].von, x[weit.get(i) - 1].bis]; }), w.get(l[0]).slice(0, Math.min(...l.map(i => weit.get(i)))).join(' '), true); }
+    // Anfangsreim: erstes Inhaltswort (unter den ersten zwei), Nachbarzeile oder eine dazwischen
+    const erstes = i => { const w = zeilen[i]._woerter.slice(0, 2).find(x => x.inhalt && x.w.length >= 2); if (!w) return null;
+      const sp = zeilen[i].sprache || 'de'; return { x: w, i, t: { sprache: sp, rp: reimteilWort(w.w, sp) } }; };
+    const kand = idx.filter(i => !belegt.has(i) && zeilen[i]._woerter.length >= 2).map(erstes).filter(e => e && e.t.rp);
+    const gruppe = new Map();   // Kandidat → Gruppe
+    for (let a = 0; a < kand.length; a++) for (let b = a + 1; b < kand.length && kand[b].i - kand[a].i <= 2; b++) {
+      if (kand[a].x.w.toLowerCase() === kand[b].x.w.toLowerCase()) continue;
+      const st = reimVergleich(kand[a].t, kand[b].t); if (st !== 'rein' && st !== 'fast rein' && st !== 'unrein') continue;
+      const ga = gruppe.get(a) || gruppe.get(b) || new Set(); ga.add(a); ga.add(b); gruppe.set(a, ga); gruppe.set(b, ga);
+    }
+    for (const gr of new Set(gruppe.values())) kette([...gr].sort((p, q) => p - q).map(j => [kand[j].i, kand[j].x.von, kand[j].x.bis]), kand[[...gr][0]].x.w.toLowerCase(), false);
+  }
 }

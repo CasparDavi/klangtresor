@@ -30,7 +30,7 @@ function ausDuden(w) {
 // Muret-Sanders 1900 (gemeinfrei, kern/muret-de.tsv, bin/muret-betonung.mjs): Betonung je Silbe mit Nebenton
 const MURET = new Map(process.env.KLANGFEDER_OHNE_MURET ? [] : korrekturen('muret-de.tsv').map(([w, s]) => [w.toLowerCase(), s.split(' ').map(Number)]));
 // Bühnendeutsch um 1900 (Jörg, 12.11.2026: „in der Werkbank Bühnendeutsch/Alltagsdeutsch“, für Lieder im Stil der
-// Comedian Harmonists oder Rammsteins): Muret-Sanders zuerst, mit seiner Betonung von 1900 (unge|sagt, kern/muret-buehne-de.tsv);
+// Vorkriegs-Schlager oder mit rollendem r): Muret-Sanders zuerst, mit seiner Betonung von 1900 (unge|sagt, kern/muret-buehne-de.tsv);
 // danach wie im Alltagsdeutsch. Voreinstellung Alltagsdeutsch – der Bestand rechnet unverändert.
 let BUEHNE = false;
 export function aussprache(wahl) { if (wahl === 'buehne' || wahl === 'alltag') BUEHNE = wahl === 'buehne'; return BUEHNE ? 'buehne' : 'alltag'; }

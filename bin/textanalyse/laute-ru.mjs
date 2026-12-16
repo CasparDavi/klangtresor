@@ -124,10 +124,52 @@ export function ipaRu(wort, haupt, neben = []) {
   return teile.join('');
 }
 
+// Eingetippte Lautschrift → Lautliste wie lauteRu (Jörg, 17.11.2026: „Lautschrift muss auch für Englisch und Russisch gehen“).
+// Gelesen werden die Zeichen, mit denen die Regelmaschine selbst schreibt (wie im Wiktionary): Vokale a o u ɨ i e ɛ und reduziert
+// ə ɐ ɪ ʊ; Konsonanten mit ʲ für weich, t͡s t͡ɕ ɕː ʂ ʐ ɫ x j. Nachsichtig bei den Schreibweisen der Wörterbücher: ts/tɕ ohne Bogen,
+// ʧ, ɕ ohne Länge, l (hart → ɫ), ɡ und g, ɵ æ ʉ (Allophone von o a u), Doppelpunkt/Länge entfällt. Betonung: ˈ vor der Silbe → Hauptton;
+// fehlt sie, trägt der eine volle Vokal (a o e ɛ) den Ton, sonst der erste volle, sonst der erste Vokal. Laute werden genommen,
+// wie sie getippt sind – keine Angleichung, keine Reduktion. Unbekannte Zeichen → null.
+const RU_VOK = { a: 'a', o: 'o', u: 'u', 'ɨ': 'ɨ', i: 'i', e: 'e', 'ɛ': 'ɛ', 'ə': 'ə', 'ɐ': 'ɐ', 'ɪ': 'ɪ', 'ʊ': 'ʊ', 'ɵ': 'o', 'æ': 'a', 'ʉ': 'u', 'ɘ': 'ə', 'y': 'ɨ' };
+const RU_KONS = Object.entries({ 't͡s': 't͡s', 'ts': 't͡s', 't͡ɕ': 't͡ɕ', 'tɕ': 't͡ɕ', 'ʧ': 't͡ɕ', 'tʃ': 't͡ɕ', 'ɕː': 'ɕː', 'ɕ': 'ɕː', 'ʃʲ': 'ɕː', 'ʂ': 'ʂ', 'ʃ': 'ʂ',
+  'ʐ': 'ʐ', 'ʒ': 'ʐ', 'ɫ': 'ɫ', 'l': 'ɫ', 'r': 'r', 'x': 'x', 'ɣ': 'ɡ', 'j': 'j', 'b': 'b', 'v': 'v', 'ɡ': 'ɡ', 'g': 'ɡ', 'd': 'd', 'z': 'z',
+  'k': 'k', 'm': 'm', 'n': 'n', 'p': 'p', 's': 's', 't': 't', 'f': 'f' }).sort((x, y) => y[0].length - x[0].length);
+export function lauteAusIpaRu(ipa) {
+  let s = String(ipa || '').normalize('NFC').trim().replace(/^\/|\/$/g, '').replace(/[\s.\-̯]/g, '').replace(/[ʼ']/g, 'ˈ').replace(/́/g, '');
+  if (!s) return null;
+  const out = []; let ton = 0; const hatTon = /[ˈˌ]/.test(s);
+  while (s) {
+    if (s[0] === 'ˈ') { ton = 2; s = s.slice(1); continue; }
+    if (s[0] === 'ˌ') { ton = 1; s = s.slice(1); continue; }
+    if (s[0] === 'ː') { s = s.slice(1); continue; }
+    if (s[0] === 'ʲ') { const l = out[out.length - 1]; if (!l || l.kern) return null; l.p = l.p === 'ɫ' ? 'lʲ' : l.p.endsWith('ʲ') || l.p === 'j' || l.p === 't͡ɕ' || l.p === 'ɕː' ? l.p : l.p + 'ʲ'; s = s.slice(1); continue; }
+    if (RU_VOK[s[0]]) { out.push({ p: RU_VOK[s[0]], kern: true, st: ton }); ton = 0; s = s.slice(1); continue; }
+    const k = RU_KONS.find(([z]) => s.startsWith(z)); if (!k) return null;
+    const l = out[out.length - 1]; s = s.slice(k[0].length);
+    if (l && !l.kern && basis(l.p) === k[1]) continue;   // Doppelkonsonant = einer, wie in lauteRu
+    out.push({ p: k[1] });
+  }
+  const kerne = out.filter(x => x.kern); if (!kerne.length) return null;
+  if (!kerne.some(x => x.st === 2)) {
+    const offen = kerne.filter(x => ['a', 'o', 'e', 'ɛ'].includes(x.p)), voll = kerne.filter(x => !['ə', 'ɐ', 'ɪ', 'ʊ'].includes(x.p));
+    (hatTon ? kerne.find(x => x.st === 1) : null || (offen.length === 1 ? offen[0] : voll[0] || kerne[0])).st = 2;
+  }
+  // unbetonte Vokale reduzieren, wie lauteRu es tut: wer Lautschrift tippt, schreibt sie oft voll (ˈlʲubʲit statt ˈlʲubʲɪt).
+  // Nach weichem Konsonanten oder j: a e i → ɪ; sonst a o → vor der Hebung ɐ, danach ə; e i → ɪ; u → ʊ. ɨ und Reduziertes bleiben.
+  const h = out.findIndex(x => x.kern && x.st === 2);
+  out.forEach((x, i) => { if (!x.kern || x.st) return;
+    const v = out[i - 1], weichV = v && !v.kern && (v.p.endsWith('ʲ') || v.p === 'j' || v.p === 't͡ɕ' || v.p === 'ɕː');
+    if (x.p === 'u') x.p = 'ʊ';
+    else if (x.p === 'e' || x.p === 'ɛ' || x.p === 'i') x.p = 'ɪ';
+    else if (x.p === 'a' || x.p === 'o') x.p = weichV && x.p === 'a' && i < h ? 'ɪ' : i < h ? 'ɐ' : 'ə'; });
+  return out;
+}
+
 // Reimglieder wie glieder() im Deutschen: [{ v, c, vor, st, voll }] – voll = kein reduzierter Vokal (ə, ɐ, ɪ, ʊ unbetont)
-export function gliederRu(wort, haupt, neben = [], klasse = null) {
+export function gliederRu(wort, haupt, neben = [], klasse = null) { return gliederAusLautenRu(lauteRu(wort, haupt, neben), klasse); }
+export function gliederAusLautenRu(L, klasse = null) {
   const g = []; let vor = [];
-  for (const x of lauteRu(wort, haupt, neben)) {
+  for (const x of L) {
     if (x.kern) { g.push({ v: x.p, c: [], vor, st: x.st, voll: x.st > 0 || !['ə', 'ɐ', 'ɪ', 'ʊ', 'ɨ'].includes(x.p) }); vor = []; }
     else { if (g.length) g[g.length - 1].c.push(x.p); vor.push(x.p); }
   }
@@ -140,8 +182,8 @@ export function gliederRu(wort, haupt, neben = [], klasse = null) {
 // lʲɪ / lʲə – in der russischen Verslehre ein genauer Reim). Offene männliche Reime (Ton auf dem letzten Vokal) brauchen
 // für „rein“ den gleichen Stützkonsonanten davor (моя́/твоя́, земли́/вдали́); sonst „fast rein“ (я́ / земля́).
 const RED = new Set(['ə', 'ɐ', 'ɪ']);
-export function reimteilRu(wort, haupt, neben = []) {
-  const L = lauteRu(wort, haupt, neben);
+export function reimteilRu(wort, haupt, neben = []) { return reimteilAusLautenRu(lauteRu(wort, haupt, neben)); }
+export function reimteilAusLautenRu(L) {
   const k = L.findIndex(x => x.kern && x.st === 2);
   if (k < 0) return null;
   const teil = L.slice(k).map((x, i) => (i && x.kern && RED.has(x.p) ? 'ə' : x.p));

@@ -8,10 +8,12 @@
 //   Assonanz   – Vokal gleich, Konsonanten verschieden
 import { lexikon } from './lexikon-de.mjs';
 import { silbenkerne } from './ipa.mjs';
+import { klasseEinsilber } from './kleinwoerter-de.mjs';
 
 const ipaLexikon = lexikon;   // gemeinsamer Lader (lexikon-de.mjs)
 
 const VOK = 'aɑɐeɛəiɪoɔuʊyʏøœæɜʌɒ';
+const KLEIN_MEHR = new Set('manche manchen mancher manches seine seinen seiner seinem seines meine deine ihre unsere diese dieser dieses hab dreh'.split(' '));
 export function ipaWort(roh) {
   const w = roh.replace(/[^A-Za-zÄÖÜäöüß']/g, '');
   const L = ipaLexikon();
@@ -24,8 +26,13 @@ export function ipaWort(roh) {
     const v = L.get(voll) || L.get(voll.toLowerCase());
     if (v) return v.replace(/ə(?=[^ə]*$)/, '');
   }
-  const direkt = L.get(w) || L.get(w.toLowerCase());
+  // Kleine Wörter am Zeilenanfang: Großgeschrieben führt das Wörterbuch andere Einträge – „Die“ als englisches die, „Es“ als Ton Es, „Seine“ als Fluss.
+  // Gemeint ist im Lied fast immer das kleine Wort (16.12.2026; in 276 Liedern rund 550 Zeilenanfänge).
+  const klein = w.toLowerCase(), direkt = (w !== klein && (klasseEinsilber(klein) !== 'c' || KLEIN_MEHR.has(klein)) && L.get(klein)) || L.get(w) || L.get(klein);
   if (direkt) return direkt;
+  // Auslassung ohne Hochkomma (Jörg, 15.12.2026: „grün“ und „glühn“ galten nicht als Reim): glühn = glühen, bemühn = bemühen, spürn = spüren.
+  // Steht die Kurzform nicht im Wörterbuch, die volle Form auf „-en“ aber schon, gilt deren Lautschrift ohne das letzte Schwa.
+  if (/[^aeiouyäöüAEIOUYÄÖÜ]n$/.test(w)) { const voll = w.slice(0, -1) + 'en', v = L.get(voll) || L.get(voll.toLowerCase()); if (v && /ən$/.test(v)) return v.replace(/ə(?=n$)/, ''); }
   // Unbekanntes Kompositum: für den Reim zählt das Endglied (Birkenhain → Hain)
   for (let i = 1; i <= w.length - 3; i++) {
     const rest = w.slice(i), gross = rest[0].toUpperCase() + rest.slice(1);
@@ -73,19 +80,44 @@ const entstimmt = s => s.replace(/[bdgɡzvʒ]/g, c => STIMMLOS[c]);
 // nach Burdorf. Gleiche Konsonanten bei fremdem Vokal sind Konsonanz.
 // u:ü (gefunden/Sünden) nennt die Verslehre ausdrücklich unter den üblichen (Minor 397, Kayser 84–85; Recherche
 // docs/recherche/2026-11-10_songformen/deutsche-verslehre.md, Regel R4).
-const AEHNLICH = [['i', 'y'], ['ɪ', 'ʏ'], ['e', 'ø'], ['ɛ', 'œ'], ['e', 'ɛ'], ['aɪ̯', 'ɔʏ̯'], ['aɪ̯', 'ɔɪ̯'], ['u', 'y'], ['ʊ', 'ʏ'],
+// Klangvarianten: gerundet/ungerundet (i:ü, e:ö), e:ä, ei:eu, u:ü – sie tragen auch die Assonanz (unten)
+const VARIANTE = [['i', 'y'], ['ɪ', 'ʏ'], ['e', 'ø'], ['ɛ', 'œ'], ['e', 'ɛ'], ['aɪ̯', 'ɔʏ̯'], ['aɪ̯', 'ɔɪ̯'], ['u', 'y'], ['ʊ', 'ʏ']];
+const AEHNLICH = [...VARIANTE,
   ['o', 'ɔ'], ['i', 'ɪ'], ['u', 'ʊ'], ['y', 'ʏ'], ['ø', 'œ'], ['a', 'ɑ']];  // gespannt/ungespannt: schon/davon
 // Vokalisches r hängt in der Lautschrift am Vokal (mir /miːɐ̯/) – für den Vergleich i:ü abtrennen (mir/Tür, dir/für)
 const ohneR = v => (/.ɐ̯$/.test(v) && !/[ɪʏʊ]̯ɐ̯$/.test(v) ? v.slice(0, -2) : v);
-const aehnlich = (x, y) => {
+const aehnlich = (x, y, liste = AEHNLICH) => {
   if (/ɐ̯$/.test(x) !== /ɐ̯$/.test(y)) return false;
   const a = ohneLaenge(ohneR(x)), b = ohneLaenge(ohneR(y));
-  return AEHNLICH.some(([p, q]) => (a === p && b === q) || (a === q && b === p));
+  return liste.some(([p, q]) => (a === p && b === q) || (a === q && b === p));
 };
 // Stummes Dehnungs-h vor der Endsilbe (Höhen /ˈhøːhən/ neben gehen /ˈɡeːən/): manche Quellen schreiben es mit
 const ohneH = s => s.replace(/([ːˑ])h(?=ə)/g, '$1');
 // g:ch in der Wortmitte (neige/reiche) – auffällig, aber üblich (R4, Stufe 2); am Wortende (Tuch/genug) nur mundartlich
 const gch = s => s.replace(/[ɡg](?=ə)/g, 'ç').replace(/x(?=ə)/g, 'ç');
+// Ein Laut mehr mitten in der Koda bei gleichem Vokal und einsilbigem Reimteil (Hemd/bremst: mt/mst). Im Songwriting „additive/
+// subtractive rhyme“ (Pat Pattison). KEINE eigene Reimstufe: an Haiders Gedichtkorpus gemessen (16.11.2026) sind von 432 so
+// umgestuften Paaren nur 82 Reime (Genauigkeit 97,3 → 95,1 %). Die Reimsuche stellt solche Assonanzen nur nach vorn.
+function segmente(s) {
+  const o = [];
+  for (const c of String(s || '')) {
+    if (o.length && (/[\u0300-\u036f\u02d0\u02d1]/.test(c) || o[o.length - 1].endsWith('\u0361'))) o[o.length - 1] += c;
+    else if (c.trim()) o.push(c);
+  }
+  return o;
+}
+// kurz → lang: hat lang genau einen Laut MEHR als kurz, mitten in der Koda? Nur diese Richtung trägt – gemessen an der
+// Reim-BLAST (Hemd→bremst, Nacht→machst, Licht→brichst 61 %); umgekehrt fehlt ein Laut (Hemd→Bett 23 %, Licht→mit 13 %).
+export function einLautMehr(kurz, lang) {
+  const a = kurz, b = lang;
+  if (!a || !b || a.vokal !== b.vokal || a.voll !== a.vokal + a.koda || b.voll !== b.vokal + b.koda) return false;
+  const k = segmente(a.koda), l = segmente(b.koda);
+  if (l.length - k.length !== 1) return false;
+  // nur eingeschoben, nicht angehängt: der Schlusslaut bleibt gleich (mt/mst ja; mt/m – Hemd/Sam – nein: so fluteten Wörter
+  // ohne End-t die Liste, und Haiders Korpus zeigt angehängte Laute fast nie als Reim)
+  for (let i = 0; i < l.length - 1; i++) if (l.slice(0, i).concat(l.slice(i + 1)).join('|') === k.join('|')) return true;
+  return false;
+}
 export function reimStufe(a, b) {
   if (!a || !b) return null;
   const kodaH = (k, v) => (/[ːˑ]$/.test(v) ? k.replace(/^h(?=ə)/, '') : k);
@@ -98,7 +130,11 @@ export function reimStufe(a, b) {
   if (a.koda !== b.koda && (entstimmt(a.koda) === entstimmt(b.koda) || gch(a.koda) === gch(b.koda)) &&
       (ohneLaenge(a.vokal) === ohneLaenge(b.vokal) || aehnlich(a.vokal, b.vokal))) return 'unrein';
   if (a.koda && a.koda === b.koda) return 'Konsonanz';
-  if (ohneLaenge(a.vokal) === ohneLaenge(b.vokal)) return 'Assonanz';
+  // Assonanz: gleicher Vokal – oder eine Klangvariante davon (Nebel/Mädel, Tier/Kür; Jörg, 16.11.2026: „i -> ü Tier reimt auf
+  // Tür, e -> ä Nebel auf Mädel“). Gemessen an Haiders Gedichten: von den so dazukommenden Paaren reimen 4,7 % laut Gold,
+  // bei der bisherigen Assonanz 5,8 % – gleiche Art. Gespannt/ungespannt (Lied/Dinge) nur 0,9 %, weniger als Paare ohne
+  // jede Stufe (1,9 %): bleibt draußen.
+  if (ohneLaenge(a.vokal) === ohneLaenge(b.vokal) || aehnlich(a.vokal, b.vokal, VARIANTE)) return 'Assonanz';
   return null;
 }
 // Reimschema (Buchstaben je Abschnitt, sprachübergreifend) steht in analyse.mjs.
