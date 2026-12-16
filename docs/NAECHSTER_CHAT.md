@@ -10485,3 +10485,5 @@ KlangFeder den Kern als fertig gemeldet hat (KlangFeder-Commit dff8b45). Diesmal
 - **Stichprobe** (10 neueste + Rusalka + Stars, alt gegen neu): fehlerfrei, je Lied 30–100 ms; Reime in zwei Liedern
   anders (eines 32 Zeilen mehr gereimt), Binnenreime in einem 25 → 27, sonst gleich. Der Bestand rechnet sich mit der
   neuen KERN_VERSION über den eigenen Weg der App neu.
+
+**Veröffentlicht am 16.12.2026 als v1.1.22** (Commit 1bd48b4, mit den Fire-TV-Commits 243aafc–4ad794c).
