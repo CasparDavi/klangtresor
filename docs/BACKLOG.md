@@ -204,6 +204,11 @@ Visualisierung, Gesperrtes grau; Klick oder ↑ ↓ Enter, Esc. Die Felder bleib
 unverändert). Auf dem Handy bleibt das System-Rad. Ein offenes Pult bleibt, solange sich der Zeiger bewegt; es geht
 3 s nach Stillstand. Offen: Probe am Fire TV (`adb` installiert, Fernseher mit ADB-Debugging).
 
+Caspar_D, 16.12.2026, mit der echten Fernbedienung: Silk im **Mobilmodus** — dort funktionierte gar nichts;
+Silk im **Desktopmodus** — ging perfekt. Unsere Messungen am 15.12. liefen im Desktopmodus (Kennung ohne „Mobile").
+Nicht gebaut: der Mobilmodus von Silk ist auf dem Fernseher die falsche Einstellung, kein Fehler des Tresors.
+Falls er wiederkommt (andere Fire-TV-Nutzer): zuerst prüfen, ob Silk Zeigerklicks dort als Fingertipp schickt.
+
 ### Coverbilder in Auflösungsstufen statt in voller Größe (eingesetzt, 26.11.2026)
 Jörg sah den KlangTresor-Tab mit **1,5 GB** und fragte, ob Speicher liegenbleibt. Gemessen in seinem Tab:
 71 Kacheln im Baum = 357 MB, dazu 276 SVG-Bilder; und `karteCover` des Klangraums hielt beim Hineinzoomen
