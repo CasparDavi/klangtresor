@@ -10487,3 +10487,7 @@ KlangFeder den Kern als fertig gemeldet hat (KlangFeder-Commit dff8b45). Diesmal
   neuen KERN_VERSION über den eigenen Weg der App neu.
 
 **Veröffentlicht am 16.12.2026 als v1.1.22** (Commit 1bd48b4, mit den Fire-TV-Commits 243aafc–4ad794c).
+
+# 17.12.2026 — v1.1.23: Fire TV pendelt nicht mehr
+
+Im Mobilmodus von Silk (960 x 480 mit Adressleiste, 540 ohne, pointer:coarse) kippte `html.handy` bei jedem Ein-/Ausklappen der Leiste, und „zwei Reihen“ wechselte zwischen 10 und 9 Spalten. Jetzt: Handy = pointer:coarse und kurze Bildschirmseite < 520 (`screen`, nicht `innerHeight`); `spaltenAnwenden` beim resize nur bei neuer Breite. Am Fernseher per `adb shell input mouse tap` geprüft (Laschen, Vollbild an/aus, Wiederholen-Knopf unten). adb erreicht den Fernseher nur aus einem Terminal-Tab (lokales Netz), nicht aus der Claude-Shell. Offen: mit Adressleiste schneidet die Abspielleiste die zweite Reihe an (Spalten gelten für die Ladehöhe).
