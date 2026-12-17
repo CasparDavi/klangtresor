@@ -2778,14 +2778,26 @@ html.handy .capmarke{display:none!important}
 /* DIE HANDYANSICHT (24.10.2026, Caspar_D: „couch-tauglich“). Umgeschaltet wird nach dem SICHTBAREN Seitenbereich -
    Adresszeile und Leisten des Browsers sind darin schon abgezogen -, nicht nach der Geraetegroesse: kuerzere Seite
    unter 520 px UND Bedienung mit dem Finger. Tablets (ab ~768) und Rechner (Maus, auch im kleinen Fenster) bleiben,
-   wie sie sind. So frueh wie moeglich gesetzt, damit nichts erst gross und dann klein aufblitzt. html.quer: Handy quer. */
+   wie sie sind. So frueh wie moeglich gesetzt, damit nichts erst gross und dann klein aufblitzt. html.quer: Handy quer.
+   SEIT 17.12.2026 NACH DEM BILDSCHIRM, NICHT NACH DEM SICHTBAREN BEREICH (Caspar_D: „er pendelt zwischen mobil und
+   Desktop anzeige, deswegen verschieben sich ständig die Koordinaten“). Am Fire TV im Mobilmodus von Silk misst der
+   sichtbare Bereich 960 x 480 mit Adressleiste und 960 x 540 ohne; die Leiste klappt mit dem Zeiger am Rand ein und aus,
+   und die alte Regel (sichtbare Hoehe unter 520) schaltete jedes Mal die Ansicht um. Der Bildschirm aendert sich dabei
+   nicht: Seine kurze Seite (beim Fernseher 540, bei Handys hoechstens um 430, bei Tablets ab 768) entscheidet. */
 (function () {
-  const mq = matchMedia('(pointer:coarse) and (max-width:519px), (pointer:coarse) and (max-height:519px)');
+  const mq = matchMedia('(pointer:coarse)');
   const r = document.documentElement;
-  window.istHandy = () => mq.matches;
-  const setzen = () => { r.classList.toggle('handy', mq.matches); r.classList.toggle('quer', mq.matches && innerWidth > innerHeight); };
+  const handy = () => mq.matches && Math.min(screen.width, screen.height) < 520;
+  window.istHandy = handy;
+  let war = null;
+  const setzen = () => {
+    const h = handy();
+    r.classList.toggle('handy', h); r.classList.toggle('quer', h && innerWidth > innerHeight);
+    if (war !== null && war !== h && typeof spaltenAnwenden === 'function') spaltenAnwenden();
+    war = h;
+  };
   setzen();
-  mq.addEventListener('change', () => { setzen(); if (typeof spaltenAnwenden === 'function') spaltenAnwenden(); });
+  mq.addEventListener('change', setzen);
   addEventListener('resize', setzen);
 })();
 </script>
@@ -32219,7 +32231,17 @@ const groesseSetzen = (n) => {
 };
 spaltenAnwenden();
 $('groesse').oninput = (e) => groesseSetzen(+e.target.value);
-addEventListener('resize', spaltenAnwenden);
+/* NUR BEI NEUER BREITE (17.12.2026). Am Fire TV klappt die Adressleiste mit dem Zeiger am Rand ein und aus; die Hoehe
+   pendelt zwischen 480 und 540, und die Vorgabe „zwei ganze Reihen" sprang mit ihr zwischen 10 und 9 Spalten - das Raster
+   verschob sich unter dem Zeiger. Die Spaltenzahl folgt darum nur der Breite (Fenster ziehen, Handy drehen); eine
+   reine Hoehenaenderung durch Browserleisten laesst das Raster stehen. */
+let spaltenBreite = document.documentElement.clientWidth;
+addEventListener('resize', () => {
+  const b = document.documentElement.clientWidth;
+  if (b === spaltenBreite) return;
+  spaltenBreite = b;
+  spaltenAnwenden();
+});
 
 /* Lautstärke.
    Der Wert wird quadriert: Das Gehör empfindet Lautstärke nicht

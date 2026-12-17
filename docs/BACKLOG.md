@@ -206,8 +206,14 @@ unverändert). Auf dem Handy bleibt das System-Rad. Ein offenes Pult bleibt, sol
 
 Caspar_D, 16.12.2026, mit der echten Fernbedienung: Silk im **Mobilmodus** — dort funktionierte gar nichts;
 Silk im **Desktopmodus** — ging perfekt. Unsere Messungen am 15.12. liefen im Desktopmodus (Kennung ohne „Mobile").
-Nicht gebaut: der Mobilmodus von Silk ist auf dem Fernseher die falsche Einstellung, kein Fehler des Tresors.
-Falls er wiederkommt (andere Fire-TV-Nutzer): zuerst prüfen, ob Silk Zeigerklicks dort als Fingertipp schickt.
+~~Nicht gebaut: der Mobilmodus von Silk ist die falsche Einstellung, kein Fehler des Tresors.~~ Falsch.
+Caspar_D, 17.12.2026: *„er pendelt zwischen mobil und Desktop anzeige, deswegen verschieben sich ständig die
+Koordinaten“*. Ursache im Tresor: Im Mobilmodus meldet Silk Fingerbedienung, der sichtbare Bereich ist 960 x 480 mit
+Adressleiste und 960 x 540 ohne, und die Handyansicht hing an der sichtbaren Höhe unter 520. Jedes Ein- und Ausklappen
+der Leiste schaltete die Ansicht um, und die Vorgabe „zwei Reihen“ wechselte dazu zwischen 10 und 9 Spalten.
+**Gebaut (Variante A, 17.12.2026):** Die Handyansicht richtet sich nach der kurzen Seite des Bildschirms (unter 520),
+nicht nach dem sichtbaren Bereich; die Spaltenzahl rechnet nur bei neuer Breite neu. Headless geprüft (Fernseher
+mit/ohne Leiste, Handy hoch/quer, Tablet, Rechner). Offen: Probe am echten Fernseher im Mobilmodus.
 
 ### Coverbilder in Auflösungsstufen statt in voller Größe (eingesetzt, 26.11.2026)
 Jörg sah den KlangTresor-Tab mit **1,5 GB** und fragte, ob Speicher liegenbleibt. Gemessen in seinem Tab:
