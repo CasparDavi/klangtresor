@@ -487,6 +487,38 @@ function zonenSchreiben() {
     songs: _zonenAlle }));
 }
 
+/* ---- Tonart aus dem Tonvorrat des ganzen Mixes (21.12.2026) ----------
+   WARUM NICHT MEHR DER BASS AUF DER EINS. Gegen Sunos eigene Tonart (bin/suno-analyse.js) gemessen, 359 Titel:
+   Grundton gleich 57 %, Grundton und Tongeschlecht gleich 46 % (Zufall 1 von 24). Mehr als die Hälfte der
+   Fehlgriffe lag eine Quinte daneben - der Bass spielt auf der Eins oft die Dominante.
+   WIE JETZT. Die Notenzonen haben je Schlag ein Tonklassenprofil des ganzen Mixes. Über das Lied summiert (nach
+   Dauer gewichtet, der Wert quadriert - die Zonen sind wurzelverdichtet gespeichert) ergibt das den Tonvorrat,
+   und der wird mit den Krumhansl-Kessler-Profilen aller 24 Tonarten verglichen; die beste Korrelation gewinnt.
+   GEWÄHLT UND GEPRÜFT (Caspar_D: „kümmere dich um die ertüchtigung“): neun Varianten (drei Profilsätze
+   Krumhansl-Kessler, Temperley, Albrecht-Shanahan; Wert linear, quadriert, je Zone normiert), entwickelt an den
+   10 Prüftiteln, die Wahl abgesichert mit fünffacher Kreuzvalidierung über 359 Titel: viermal Krumhansl-Kessler
+   quadriert, einmal Albrecht-Shanahan quadriert; auf jeweils ungesehenen Titeln Grundton und Geschlecht gleich
+   wie Suno bei 65 % (vorher 46 %). Suno ist dabei der Maßstab, nicht die Wahrheit.
+   Ohne Notenzonen (keine Schläge, keine WAV) bleibt es beim Bass auf der Eins, unten. */
+const KK = { Dur: [6.35,2.23,3.48,2.33,4.38,4.09,2.52,5.19,2.39,3.66,2.29,2.88],
+             Moll: [6.33,2.68,3.52,5.38,2.60,3.53,2.54,4.75,3.98,2.69,3.34,3.17] };
+function tonartAusZonen(nz) {
+  if (!nz || !Array.isArray(nz.zonen) || nz.zonen.length < 16) return null;
+  const v = new Array(12).fill(0);
+  for (const z of nz.zonen) {
+    const d = (z[1] - z[0]) / 1000;
+    for (let n = 0; n < 12; n++) { const x = z[3 + n] / 255; v[n] += x * x * d; }
+  }
+  let best = null;
+  for (let t = 0; t < 12; t++) for (const art of ['Dur', 'Moll']) {
+    const p = KK[art], r = korr(v, p.map((_, i) => p[(i - t + 12) % 12]));
+    if (!best || r > best.r) best = { r, t, art };
+  }
+  if (!best || !(best.r > 0)) return null;
+  return { grund: NOTEN[best.t], art: best.art, name: NOTEN[best.t] + ' ' + best.art,
+           woher: 'mixprofil', r: +best.r.toFixed(3), zonen: nz.zonen.length };
+}
+
 /* ---- Ein Lied -------------------------------------------------------- */
 /* Gilt das Stueck als instrumental? Handmarkierung schlaegt Automatik -
    dieselbe Regel wie in der Buehne (istInstrumental in index.html). */
@@ -524,7 +556,7 @@ function vermessen(s) {
     hatNotenzonen: !!nz,
     zonenRaster: nz ? nz.raster : null,
     zonenSchlaege: nz ? nz.schlaege : null,
-    tonart: tonart(noten, s.schlaege || []),
+    tonart: tonartAusZonen(nz) || tonart(noten, s.schlaege || []),
     /* KEINE STIMMMESSUNG BEI INSTRUMENTALEN STUECKEN (Caspar_D,
        25.08.2026: "dann weiss Klangtresor sofort, hier keine
        Stimm-Analysen machen").
@@ -542,6 +574,9 @@ function vermessen(s) {
     stand: new Date().toISOString(),
   };
 }
+
+const VERFAHREN = 'Huellkurven aus den Stems · Tonart: Krumhansl-Kessler auf dem Tonvorrat des Mixes (Notenzonen), '
+  + 'ohne Zonen Grundton aus dem Bass auf der Eins und Geschlecht aus der Terz · Stimmlage: YIN auf dem vocals-Stem, unteres Viertel';
 
 /* ---- Lauf ------------------------------------------------------------ */
 (() => {
@@ -566,13 +601,29 @@ function vermessen(s) {
   else if (!neu) liste = liste.filter(s => !ergebnis[s.id] || ohneSchlaege(s));
   if (anzahl) liste = liste.slice(0, anzahl);
 
+  /* UMSTELLEN OHNE NEU ZU RECHNEN (21.12.2026): Die Tonart aus dem Mixprofil braucht nur die Notenzonen, die
+     schon in notenzonen.json liegen. Jeder Eintrag mit Zonen und alter Tonart wird hier umgestellt - Sekunden,
+     kein Audio. Danach greift die Regel nicht mehr (woher 'mixprofil'). */
+  if (!roh) {
+    let umgestellt = 0, alleZonen = null;
+    for (const [id, e] of Object.entries(ergebnis)) {
+      if (!e || !e.hatNotenzonen || (e.tonart && e.tonart.woher === 'mixprofil')) continue;
+      if (!alleZonen) { try { alleZonen = JSON.parse(fs.readFileSync(ZONEN, 'utf8')).songs || {}; } catch (x) { alleZonen = {}; } }
+      const t = tonartAusZonen(alleZonen[id]);
+      if (t) { e.tonart = t; umgestellt++; }
+    }
+    if (umgestellt) {
+      fs.writeFileSync(ZIEL, JSON.stringify({ stand: new Date().toISOString(), verfahren: VERFAHREN, songs: ergebnis }, null, 0));
+      console.log('  Töne: Tonart bei ' + umgestellt + ' Titeln aus dem Mixprofil neu bestimmt.');
+    }
+  }
+
   if (!liste.length) { console.log('  Töne: nichts zu tun (Stems fehlen oder alles gerechnet).'); return; }
 
   const schreiben = () => {
     fs.writeFileSync(ZIEL, JSON.stringify({
       stand: new Date().toISOString(),
-      verfahren: 'Huellkurven aus den Stems · Tonart: Grundton aus dem Bass auf der Eins, '
-               + 'Geschlecht aus der Terz · Stimmlage: YIN auf dem vocals-Stem, unteres Viertel',
+      verfahren: VERFAHREN,
       songs: ergebnis }, null, 0));
     zonenSchreiben();
   };

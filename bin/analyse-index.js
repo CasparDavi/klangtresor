@@ -121,7 +121,8 @@ function tonarten() {
     for (const [id, e] of Object.entries(d.songs || {})) {
       const t = e && e.tonart;
       if (!t || !t.grund) continue;
-      r[id] = { grund: t.grund, art: t.art || null, sicher: rund(t.einsAnteil, 2) };
+      /* Das Mixprofil (seit 21.12.2026) hat kein Mass wie den einsAnteil - 'sicher' bleibt dort leer. */
+      r[id] = { grund: t.grund, art: t.art || null, sicher: t.woher === 'mixprofil' ? null : rund(t.einsAnteil, 2) };
     }
     return r;
   } catch (e) { console.error('toene.json nicht lesbar - Index ohne Tonarten'); return {}; }
