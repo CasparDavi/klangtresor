@@ -19125,6 +19125,8 @@ function profilTonartenFuellen(){
     for (const l of LAGEN){
       const wort = l.wort || l.art;
       const k = l.art === 'Moll' ? summe.Moll : l.art === 'Dur' ? summe.Dur : summe.offen;
+      /* Suno nennt immer Dur oder Moll - eine Lage „unbestimmt 0" sagt nichts und faellt weg (21.12.2026). */
+      if (!l.art && !k) continue;
       const sp = document.createElement('span');
       /* Die Pille traegt dieselbe Fuellung und dieselbe Topline wie die
          Lage in der Saeule - sie zeigt, statt zu beschreiben. */
@@ -19141,7 +19143,8 @@ function profilTonartenFuellen(){
        Legendenpille wieder (Regel 23 - die Legende zeigt, statt zu
        beschreiben). Die Fussnote sagt nur noch, was man dem Bild NICHT
        ansieht: wie sicher die Messung war. */
-    fuss.textContent = t('profil.tonarten.fuss_suno', { n: mit.length, m: eigene.length - mit.length });
+    const fehlen = eigene.length - mit.length;   /* „0 Titel haben noch keine" sagt nichts - dann entfaellt der Halbsatz */
+    fuss.textContent = t(fehlen ? 'profil.tonarten.fuss_suno' : 'profil.tonarten.fuss_suno_alle', { n: mit.length, m: fehlen });
   };
 
   w.appendChild(legende); w.appendChild(fuss);

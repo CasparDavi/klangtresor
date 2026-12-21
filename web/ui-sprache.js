@@ -873,6 +873,7 @@
     ['profil.unbestimmt', 'unbestimmt', 'undetermined'],
     ['profil.tonarten.tipp', '{ton} · {n} Titel ({moll} Moll, {dur} Dur, {offen} unbestimmt)', '{ton} · {n} titles ({moll} minor, {dur} major, {offen} undetermined)'],
     ['profil.tonarten.fuss_suno', '{n} Titel mit Sunos eigener Tonart. Unsere Messung aus den Instrumentspuren zählt hier nicht mit; {m} Titel haben von Suno noch keine.', '{n} titles with Suno’s own key. Our measurement from the instrument tracks is not counted here; {m} titles have none from Suno yet.'],
+    ['profil.tonarten.fuss_suno_alle', '{n} Titel mit Sunos eigener Tonart. Unsere Messung aus den Instrumentspuren zählt hier nicht mit.', '{n} titles with Suno’s own key. Our measurement from the instrument tracks is not counted here.'],
 
     ['profil.dl', 'Downloads bei Suno', 'Downloads on Suno'],
     ['profil.dl.frei', 'von {n} frei in dieser Periode', 'of {n} free this period'],
