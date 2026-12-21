@@ -5299,7 +5299,7 @@ h3 .infoknopf .ico{width:14px;height:14px}
 <script defer src="/fremd/butterchurnPresetsMD1.min.js"></script>
 
 <!-- Sprache der Oberfläche, vor dem Haus-Skript: t() gilt überall, auch im Effektclip. -->
-<script src="/klang-woerter.js?v=1"></script>
+<script src="/klang-woerter.js?v=2"></script>
 <!-- Russisch zuerst: ui-sprache.js übernimmt window.UI_RU beim Laden. -->
 <script src="/ui-sprache-ru.js?v=33"></script>
 <script src="/ui-sprache.js?v=49"></script>
@@ -8867,7 +8867,7 @@ let karteDaten = null, karteGruppeAn = null;
    ist es noch nicht so richtig." Offene Schritte: docs/BACKLOG.md,
    "Geschichten-Raum: naechste Schritte". Das Etikett haengt am Namen
    und wandert damit in Pille, Lasche und Fussnote. */
-const RAUM_NAME = { klang: 1, geschichten: 1, schaum: 1, groupies: 1, schnur: 1 };
+const RAUM_NAME = { klang: 1, suno: 1, geschichten: 1, schaum: 1, groupies: 1, schnur: 1 };   /* suno: Sunos Klang-Raum (21.12.2026) */
 const raumName = (k) => t('raum.name.' + k);
 const raumWas  = (k) => t('raum.was.' + k);
 let raumJetzt = (() => { try { return localStorage.getItem('mysuno-raum') || 'klang'; } catch (e) { return 'klang'; } })();
@@ -9632,13 +9632,13 @@ function ansichtWaehlen(a){
 }
 function ansichtHtml(){
   if (!raumDa) return '';
-  const raeume = ['klang', 'geschichten'].filter(r => raumDa[r]);
+  const raeume = ['klang', 'suno', 'geschichten'].filter(r => raumDa[r]);
   const schaeume = raumDa.schaum ? ['klangschaum', 'bilderschau', ...(raumDa.groupies ? ['groupies'] : [])] : [];
   /* Die dritte Reihe „Schnüre" (Caspar_D, 12.11.2026): Knotenschnur aus Garn, Glasperlenschnur mit der Hüllkurve als Perlengröße. */
   const schnuere = raumDa.schnur ? ['knotenschnur', 'glasperlen'] : [];
   if (raeume.length + schaeume.length + schnuere.length < 2) return '';
-  const name = { klang: t('raum.pille.klang'), geschichten: t('raum.pille.geschichten'), klangschaum: raumName('schaum'), bilderschau: t('raum.pille.bilderschau'), groupies: raumName('groupies'), knotenschnur: t('raum.pille.knotenschnur'), glasperlen: t('raum.pille.glasperlen') };
-  const was = { klang: raumWas('klang'), geschichten: raumWas('geschichten'), klangschaum: raumWas('schaum'), bilderschau: raumWas('bilder'), groupies: raumWas('groupies'), knotenschnur: raumWas('schnur'), glasperlen: raumWas('glasperlen') };
+  const name = { klang: t('raum.pille.klang'), suno: t('raum.pille.suno'), geschichten: t('raum.pille.geschichten'), klangschaum: raumName('schaum'), bilderschau: t('raum.pille.bilderschau'), groupies: raumName('groupies'), knotenschnur: t('raum.pille.knotenschnur'), glasperlen: t('raum.pille.glasperlen') };
+  const was = { klang: raumWas('klang'), suno: raumWas('suno'), geschichten: raumWas('geschichten'), klangschaum: raumWas('schaum'), bilderschau: raumWas('bilder'), groupies: raumWas('groupies'), knotenschnur: raumWas('schnur'), glasperlen: raumWas('glasperlen') };
   const reihe = (titel, schl, liste, leer) => `<div class="pzeile pwahl"><span class="ptitel">${titel}</span><span class="pinhalt">`
     + wahlHtml(schl, liste.map(a => ({ id: a, name: name[a], title: was[a] })), ansichtJetzt(), { leer, titel: was[ansichtJetzt()] || titel }) + '</span></div>';
   return reihe(t('raum.reihe.raeume'), 'ansicht-raeume', raeume, t('raum.wahl.raum')) + (schaeume.length ? reihe(t('raum.reihe.schaeume'), 'ansicht-schaeume', schaeume, t('raum.wahl.schaum')) : '')
@@ -12065,10 +12065,10 @@ function kartePanelHtml(){
   const kurz = [karteDim === '3d' ? '3D' : '2D', karteVerf === 'umap' ? 'UMAP' : 'NMDS',
     schiffArt === 'direkt' ? t('karte.kurz.direkt') : schiffArt === 'warp' ? t('karte.kurz.warp') : t('karte.kurz.orbit'),
     reise ? t('karte.kurz.reise') : null, probeflug ? t('karte.kurz.probeflug') : null, gestalt !== 'schiff' ? t('karte.kurz.' + gestalt) : null,
-    Object.entries(karteArten).filter(([, v]) => v).map(([k]) => k === 'Instrument' ? t('karte.art.instrument') : k === 'Genre' ? t('karte.art.genre') : k === 'Stimmung' ? t('karte.art.stimmung') : k).join(', ') || null,
+    Object.entries(karteArten).filter(([, v]) => v).map(([k]) => k === 'Instrument' ? t('karte.art.instrument') : k === 'Genre' ? t('karte.art.genre') : k === 'Stimmung' ? t('karte.art.stimmung') : k === 'Gesang' ? t('karte.art.gesang') : k).join(', ') || null,
     karteNebel ? t('karte.nebel') : null, karteBahn ? t('karte.flugbahn') : null, karteLoecher ? t('karte.attraktoren') : null, karteLinien ? t('karte.sternbilder') : null].filter(Boolean).join(' · ');
   const zeile = (titel, inhalt) => `<div class="pzeile"><span class="ptitel">${titel}</span><span class="pinhalt">${inhalt}</span></div>`;
-  const artFarbe = { Genre: '#c8d7ff', Stimmung: '#ffc896', Instrument: '#a0ebe1' };
+  const artFarbe = { Genre: '#c8d7ff', Stimmung: '#ffc896', Instrument: '#a0ebe1', Gesang: '#e6c8ff' };   /* Gesang: nur Sunos Etiketten */
   const startSong = aktuellId && song(aktuellId);
   /* Die Raumwahl stand hier als erste Zeile der Einstellungen; seit dem 15.10.2026 steht sie als Ansichtswahl ueber
      den Laden (ansichtHtml). Dass im Geschichten-Raum die Lieder ohne Text fehlen, sagt die Fussnote unter der Karte. */
@@ -12088,10 +12088,10 @@ function kartePanelHtml(){
       const da = new Set((d.tags || []).map(t => t.art));
       const knopf = ([a, pl]) => {
         const n = (d.tags || []).filter(t => t.art === a).length;
-        const plName = a === 'Genre' ? t('karte.art.genre') : a === 'Instrument' ? t('karte.art.instrument') : t('karte.art.stimmung');
+        const plName = a === 'Genre' ? t('karte.art.genre') : a === 'Instrument' ? t('karte.art.instrument') : a === 'Gesang' ? t('karte.art.gesang') : t('karte.art.stimmung');
         return `<button class="pille artpille ${karteArten[a] ? 'an' : ''}" data-a="${a}" style="--af:${artFarbe[a]}" title="${t('karte.art.titel', { n, was: plName })}">${plName}</button>`;
       };
-      const knoepfe = [['Genre', 'Genres'], ['Instrument', 'Instrumente'], ['Stimmung', 'Stimmungen']]
+      const knoepfe = [['Genre', 'Genres'], ['Instrument', 'Instrumente'], ['Stimmung', 'Stimmungen'], ['Gesang', 'Gesang']]
         .filter(([a]) => da.has(a)).map(knopf).join('');
       return knoepfe ? zeile(t('karte.klassifikatoren'), knoepfe) : '';
     })() +
@@ -12279,16 +12279,17 @@ async function karteZeichnen(){
   const HERKUNFT = {
     klang:       [t('karte.naehe.klang'), t('karte.herkunft.klang')],
     geschichten: [t('karte.naehe.geschichten'), t('karte.herkunft.geschichten')],
+    suno:        [t('karte.naehe.klang'), t('karte.herkunft.suno')],
   };
   const [wasNaehe, woher] = HERKUNFT[raumJetzt] || HERKUNFT.klang;
-  const fehlenN = raumJetzt !== 'klang' && karteDaten ? karteDaten.songs.length - d.songs.length : 0;
+  const fehlenN = raumJetzt === 'geschichten' && karteDaten ? karteDaten.songs.length - d.songs.length : 0;
   $('kartefuss').textContent = t('karte.fuss', {
     raum: raumName(raumJetzt),
     naehe: wasNaehe,
     verfahren,
     woher,
     fehlen: fehlenN ? t('karte.fehlen', { n: fehlenN }) : '',
-    gruppen: t('karte.gruppen.voll') + (raumJetzt === 'geschichten' ? t('karte.gruppen.geschichten') : t('karte.gruppen.klang')),
+    gruppen: t('karte.gruppen.voll') + (raumJetzt === 'geschichten' ? t('karte.gruppen.geschichten') : raumJetzt === 'suno' ? t('karte.gruppen.suno') : t('karte.gruppen.klang')),
     stand: new Date(d.stand).toLocaleDateString(localeTag())
   });
 
@@ -12352,7 +12353,8 @@ function karteSteckbrief(s, p){
     /* Drei Spalten mit liegenden Saeulen (Caspar_D, 21.08.2026): Begriff
        rechtsbuendig an einer gemeinsamen Achse, Saeule linksbuendig
        davon weg, Laenge = Wahrscheinlichkeit. */
-    `<div class="saeulen">` + [[t('steck.genre'), p.genres], [t('steck.stimmung'), p.stimmungen], [t('steck.instrumente'), p.instrumente]].map(([titel, l]) =>
+    /* Sunos Raum kennt dazu die Gesangsart - dann vier Spalten (21.12.2026) */
+    `<div class="saeulen"${p.gesang ? ' style="grid-template-columns:repeat(4,1fr)"' : ''}>` + [[t('steck.genre'), p.genres], [t('steck.stimmung'), p.stimmungen], [t('steck.instrumente'), p.instrumente], ...(p.gesang ? [[t('steck.gesang'), p.gesang]] : [])].map(([titel, l]) =>
       `<div class="spalte"><h5>${esc(titel)}</h5>` + (l || []).map(([n, w]) =>
         `<div class="begriff">${gruppenAnzeige(n)}</div><div class="balken"><i style="width:${Math.round(w * 100)}%`
         + `;background:${diaFlaeche('var(--akzent)')}`
@@ -14489,7 +14491,7 @@ function karteHimmel(d){
      (erklaert die Gruppen), raeumlich entzerrt, mehr beim Zoomen. */
   karteSternbilder = []; karteSternbildLage.clear();
   if (d.tags){
-    const AFARBE = { Genre: [200, 215, 255], Stimmung: [255, 200, 150], Instrument: [160, 235, 225] };
+    const AFARBE = { Genre: [200, 215, 255], Stimmung: [255, 200, 150], Instrument: [160, 235, 225], Gesang: [230, 200, 255] };
     const rangliste = d.tags.map((t, i) => ({ t, i, guete: (t.erklaert ?? 0) + 0.02 / Math.max(0.05, t.streu) }))
       .filter(e => karteArten[e.t.art]).sort((a, b) => b.guete - a.guete);
     const sichtbar = Math.round(12 + 6 * (karteZoom.k - 1));

@@ -60,9 +60,17 @@ const args   = process.argv.slice(2);
 const RAEUME = {
   klang:       { datei: 'karte.json',              was: 'Klang-Raum' },
   geschichten: { datei: 'karte-geschichten.json',  was: 'Geschichten-Raum' },
+  /* SUNOS KLANG-RAUM (Caspar_D, 21.12.2026: „mach einen Suno's Klang-Raum“). Die Vektoren sind Sunos eigene
+     Klang-Etiketten mit Wahrscheinlichkeit (library/suno-analyse.json, bin/suno-analyse.js): Genre, Stimmung,
+     Instrument, Gesangsart - Achsen mit Namen statt 1280 namenloser. Gemessen vor dem Bau, 362 Titel: die Rangfolge
+     aller Paarabstaende stimmt mit dem Klang-Raum zu 0,74 ueberein (Zufall 0,01), Sunos Hauptachse hart/sanft laesst
+     sich aus sechs lokalen Nachbarn mit r = 0,96 vorhersagen; von den sechs naechsten Nachbarn sind aber nur 24 %
+     dieselben (Zufall 1,7 %). Im Grossen derselbe Raum, im Kleinen anders gemischt. Auch die Etiketten der Gruppen
+     und Tags kommen hier von Suno - es ist SEIN Raum. */
+  suno:        { datei: 'karte-suno.json',         was: 'Sunos Klang-Raum' },
 };
 const RAUM = args.includes('--raum') ? args[args.indexOf('--raum') + 1] : 'klang';
-if (!RAEUME[RAUM]) { console.error('  Raum unbekannt: ' + RAUM + ' (klang | geschichten)'); process.exit(1); }
+if (!RAEUME[RAUM]) { console.error('  Raum unbekannt: ' + RAUM + ' (klang | geschichten | suno)'); process.exit(1); }
 const ZIEL   = path.join(LIB, RAEUME[RAUM].datei);
 const GRUPPEN_FEST = args.includes('--gruppen') ? +args[args.indexOf('--gruppen') + 1] : 0;
 
@@ -80,14 +88,24 @@ if (RAUM === 'geschichten' && !fs.existsSync(ZIEL) && !args.includes('--neu')) {
 
 let klang;
 try { klang = JSON.parse(fs.readFileSync(path.join(LIB, 'klang.json'), 'utf8')); }
-catch (e) { console.log('  Klangraum: noch keine Vermessung (library/klang.json fehlt) — erst node bin/klang.js.'); process.exit(0); }
+catch (e) {
+  /* Sunos Raum braucht das Musikstil-Modell nicht - er rechnet nur aus Sunos Etiketten. */
+  if (RAUM !== 'suno') { console.log('  Klangraum: noch keine Vermessung (library/klang.json fehlt) — erst node bin/klang.js.'); process.exit(0); }
+  klang = { songs: {} };
+}
+let suno = null;
+if (RAUM === 'suno') {
+  try { suno = JSON.parse(fs.readFileSync(path.join(LIB, 'suno-analyse.json'), 'utf8')).songs || {}; } catch (e) { suno = {}; }
+  for (const id of Object.keys(suno)) if (!Array.isArray(suno[id].labels) || !suno[id].labels.length) delete suno[id];
+  if (!Object.keys(suno).length) { console.log('– nichts zu tun, noch keine Etiketten von Suno.'); process.exit(0); }
+}
 let analyse = {}, profile = {}, katalog = { songs: {} };
 try { analyse = JSON.parse(fs.readFileSync(path.join(LIB, 'analyse-index.json'), 'utf8')).songs || {}; } catch (e) {}
 try { profile = JSON.parse(fs.readFileSync(path.join(LIB, 'eq-profil.json'), 'utf8')).songs || {}; } catch (e) {}
 try { katalog = require('./katalog.js').lesen(); } catch (e) {}
 
 let geschichten = null;
-if (RAUM !== 'klang') {
+if (RAUM === 'geschichten') {
   try { geschichten = JSON.parse(fs.readFileSync(path.join(LIB, 'geschichten.json'), 'utf8')).songs; }
   catch (e) { console.log('  ' + RAEUME[RAUM].was + ': library/geschichten.json fehlt - erst node bin/geschichten.js.'); process.exit(0); }
 }
@@ -95,9 +113,9 @@ if (RAUM !== 'klang') {
 /* Im Geschichten- und im Lied-Raum sind nur die Lieder MIT Text dabei.
    Die uebrigen fehlen dort, und das soll man sehen - nicht so tun, als
    waeren sie allem unaehnlich. */
-const ids = Object.keys(klang.songs).filter(id =>
+const ids = Object.keys(RAUM === 'suno' ? suno : klang.songs).filter(id =>
   (katalog.songs || {})[id] && !katalog.songs[id].fremd &&
-  (RAUM === 'klang' || (geschichten && geschichten[id])));
+  (RAUM !== 'geschichten' || (geschichten && geschichten[id])));
 if (ids.length < 8) { console.log(`  Karte: erst ${ids.length} Songs vermessen — zu wenig für eine Karte.`); process.exit(0); }
 
 /* ---- Embeddings, L2-normiert ----------------------------------------- */
@@ -107,7 +125,44 @@ function norm(arr) {
   for (let i = 0; i < e.length; i++) e[i] /= n;
   return e;
 }
-const X = ids.map(id => norm((RAUM === 'klang' ? klang.songs[id] : geschichten[id]).emb));
+/* Sunos Etiketten als Vektor: je Etikett eine Achse, der Wert ist Sunos Wahrscheinlichkeit. Suno nennt je Titel nur die
+   wahrscheinlichsten (5 bis 22) - ein fehlendes Etikett zaehlt 0, heisst also „unwahrscheinlich“, nicht „gemessen null“.
+   Was fast alle tragen („Musik“ bei 362 von 362), trennt nichts und faellt weg: gerechnet, nicht eingestellt - ab 90 %. */
+let SUNO_ACHSEN = [];
+if (RAUM === 'suno') {
+  const zahl = {};
+  for (const id of ids) for (const [e] of suno[id].labels) zahl[e] = (zahl[e] || 0) + 1;
+  SUNO_ACHSEN = Object.keys(zahl).filter(e => zahl[e] < 0.9 * ids.length).sort();
+  console.log(`  Sunos Klang-Raum: ${SUNO_ACHSEN.length} Etiketten als Achsen (weggelassen, weil fast ueberall: `
+    + (Object.keys(zahl).filter(e => zahl[e] >= 0.9 * ids.length).join(', ') || 'keins') + ')');
+}
+const sunoVektor = (id) => { const m = Object.fromEntries(suno[id].labels); return SUNO_ACHSEN.map(e => m[e] || 0); };
+/* JEDE ACHSE GLEICH LAUT (21.12.2026). Roh gerechnet bestimmen die haeufigen Etiketten den Abstand - Gesang, tiefe Lage,
+   Zupfinstrumente tragen fast alle - und der Raum zerfiel in eine Gruppe mit 271 von 362 Titeln und eine mit einem.
+   Je Etikett auf Mittel 0 und Streuung 1 gebracht, zaehlt das seltene Saxophon so viel wie der haeufige Gesang: neun
+   Gruppen zwischen 111 und 8 Titeln, und die Rangfolge der Abstaende stimmt mit dem Klang-Raum besser ueberein
+   (0,81 statt 0,74). Die Barden- und Mittelalterlieder (17, im Stil-Prompt so benannt) liegen zu 9 in einer Gruppe. */
+let ROH = RAUM === 'suno' ? ids.map(sunoVektor) : null;
+if (ROH) {
+  const n = ROH.length, k = ROH[0].length;
+  const mu = Array.from({ length: k }, (_, j) => ROH.reduce((s, r) => s + r[j], 0) / n);
+  const sd = mu.map((m, j) => Math.sqrt(ROH.reduce((s, r) => s + (r[j] - m) ** 2, 0) / n) || 1);
+  ROH = ROH.map(r => r.map((x, j) => (x - mu[j]) / sd[j]));
+}
+const X = ids.map((id, i) => norm(RAUM === 'suno' ? ROH[i] : (RAUM === 'klang' ? klang.songs[id] : geschichten[id]).emb));
+
+/* DIE ETIKETTEN JE LIED, eine Stelle fuer alle Raeume: im Klang- und Geschichten-Raum aus dem Musikstil-Modell
+   (klang.json, Top 5), in Sunos Raum aus Sunos Etiketten. Gesang gibt es nur bei Suno. Die Stile (Discogs) kennt nur
+   das Musikstil-Modell; in Sunos Raum stehen sie, wo es sie gibt - sie beschreiben das Lied, nicht den Raum. */
+const SUNO_FELD = { genre: 'genre:', stimmung: 'mood:', instrumente: 'instrument:', gesang: 'vocal:' };
+function etiketten(id, feld) {
+  if (RAUM === 'suno' && SUNO_FELD[feld]) {
+    const v = SUNO_FELD[feld];
+    return suno[id].labels.filter(([e]) => e.startsWith(v) && SUNO_ACHSEN.includes(e))
+      .map(([e, p]) => [e.slice(v.length), p]).sort((a, b) => b[1] - a[1]).slice(0, 5);
+  }
+  return ((klang.songs[id] || {})[feld]) || [];
+}
 const N = X.length;
 /* Abstand: WURZEL des Kosinus-Abstands, sqrt(1 - <a,b>) (Caspar_D,
    21.08.2026: "damit die grossen etwas kleiner gegenueber den kleinen
@@ -316,9 +371,9 @@ function etaQuadrat(pj, zuordnung) {
 }
 
 const tags = [];
-for (const [feld, art] of [['genre', 'Genre'], ['stimmung', 'Stimmung'], ['instrumente', 'Instrument']]) {
+for (const [feld, art] of [['genre', 'Genre'], ['stimmung', 'Stimmung'], ['instrumente', 'Instrument'], ['gesang', 'Gesang']]) {
   const summe = {};
-  ids.forEach((id, i) => { for (const [name, p] of (klang.songs[id][feld] || [])) (summe[name] = summe[name] || []).push([i, p]); });
+  ids.forEach((id, i) => { for (const [name, p] of etiketten(id, feld)) (summe[name] = summe[name] || []).push([i, p]); });
   for (const [name, l] of Object.entries(summe)) {
     const masse = l.reduce((a, [, p]) => a + p, 0); if (masse < 1.5 || l.length < 3) continue;
     const c = [0, 0, 0]; for (const [i, p] of l) for (let a = 0; a < 3; a++) c[a] += p * xyz[i][a] / masse;
@@ -433,7 +488,7 @@ const UEBERSETZUNG = Object.fromEntries(require('../web/klang-woerter.js').map((
 const de = t => UEBERSETZUNG[t] || t;
 const mittelListe = (mitglieder, feld) => {
   const summe = {};
-  for (const i of mitglieder) for (const [name, p] of (klang.songs[ids[i]][feld] || [])) summe[name] = (summe[name] || 0) + p;
+  for (const i of mitglieder) for (const [name, p] of etiketten(ids[i], feld)) summe[name] = (summe[name] || 0) + p;
   return Object.entries(summe).map(([name, p]) => [name, +(p / mitglieder.length).toFixed(3)]).sort((a, b) => b[1] - a[1]).slice(0, 5);
 };
 const mittel = arr => arr.length ? arr.reduce((a, b) => a + b, 0) / arr.length : null;
@@ -530,11 +585,12 @@ for (let g = 0; g < bestK; g++) {
      NIE der Klangname: "Pop · Elektronik" beschreibt im Themenraum
      etwas anderes als die Gruppe (Caspar_D, 28.08.2026: "die
      gruppenbezeichnungen sind Quark, sorry. Das geht gar nicht."). */
-  const themen = RAUM === 'klang' ? null : (((orte && orte.ortsname(m)) || {}).name || themenName(m));
+  const themen = RAUM !== 'geschichten' ? null : (((orte && orte.ortsname(m)) || {}).name || themenName(m));
   const name = RAUM === 'geschichten' ? (themen || `Gruppe ${g + 1}`) : klangName;
   gruppen.push({
     nr: g, name, anzahl: m.length, genres, stimmungen, themen,
     stile: mittelListe(m, 'stile'), instrumente: mittelListe(m, 'instrumente'),
+    ...(RAUM === 'suno' ? { gesang: mittelListe(m, 'gesang') } : {}),
     /* Die Erdung sagt, wie eine Gruppe klingt - aber nur mit Werten, die
        stimmen. Tempo, Tonart/Modus und Stimme sind seit der Prüfung vom
        23.08.2026 totgelegt (docs/analyse/ANALYZER-REVIEW.md) und stehen nicht mehr
@@ -596,22 +652,24 @@ for (const t of tags) { t.name = de(t.name); t.markiert = neuNr.get(t.markiert);
 const songs = ids.map((id, i) => ({
   id, x: Q[i][0], y: Q[i][1], umap: U[i], xyz: xyz[i], umap3: xyzU[i], gruppe: neuNr.get(label[i]),
   dichte: +dichte[i].toFixed(3),
-  streuung: klang.songs[id].streuung ?? null,
+  streuung: (klang.songs[id] || {}).streuung ?? null,
   nachbarn: nachbarn[i].map(([d, j]) => [ids[j], +d.toFixed(3)]),
-  stil: (klang.songs[id].stile[0] || [''])[0], genre: de((klang.songs[id].genre[0] || [''])[0]),
-  stimmung: de((klang.songs[id].stimmung[0] || [''])[0]),
+  stil: (etiketten(id, 'stile')[0] || [''])[0], genre: de((etiketten(id, 'genre')[0] || [''])[0]),
+  stimmung: de((etiketten(id, 'stimmung')[0] || [''])[0]),
   /* Fuer den Steckbrief (Caspar_D, 21.08.2026): je Top 3 mit Wahrscheinlichkeit */
-  stile: klang.songs[id].stile.slice(0, 3).map(([n, p]) => [n.replace('---', ' · '), p]),
-  genres: klang.songs[id].genre.slice(0, 3).map(([n, p]) => [de(n), p]),
-  stimmungen: klang.songs[id].stimmung.slice(0, 3).map(([n, p]) => [de(n), p]),
-  instrumente: klang.songs[id].instrumente.slice(0, 3).map(([n, p]) => [de(n), p]),
+  stile: etiketten(id, 'stile').slice(0, 3).map(([n, p]) => [n.replace('---', ' · '), p]),
+  genres: etiketten(id, 'genre').slice(0, 3).map(([n, p]) => [de(n), p]),
+  stimmungen: etiketten(id, 'stimmung').slice(0, 3).map(([n, p]) => [de(n), p]),
+  instrumente: etiketten(id, 'instrumente').slice(0, 3).map(([n, p]) => [de(n), p]),
+  ...(RAUM === 'suno' ? { gesang: etiketten(id, 'gesang').slice(0, 3).map(([n, p]) => [de(n), p]) } : {}),
 }));
 
 fs.writeFileSync(ZIEL, JSON.stringify({
   stand: new Date().toISOString(), anzahl: N, gruppenzahl: bestK, silhouette: +bestS.toFixed(3),
   abstand: { median6: +median(nachbarn.map(l => l[5] ? l[5][0] : 1)).toFixed(3), medianAlle: +median(Array.from(D).filter(Boolean)).toFixed(3) },
   raum: RAUM,
-  verfahren: `agglomerativ/complete auf sqrt(1-cos) im ${X[0].length}-dim-Raum (${RAEUME[RAUM].was}); `
+  verfahren: `agglomerativ/complete auf sqrt(1-cos) im ${X[0].length}-dim-Raum (${RAEUME[RAUM].was}`
+    + (RAUM === 'suno' ? ', Sunos Etiketten mit Wahrscheinlichkeit, je Etikett standardisiert' : '') + '); '
     + 'Karte x/y = NMDS (Kruskal, SMACOF), umap = UMAP(15, 0.1, Saat 20260821)'
     + (RAUM === 'geschichten' ? (orte
         ? '; Namen = Ortsbegriffe des Kondensat-Vokabulars (Sockel, Belegpflicht, Zufalls-Schwelle)'
@@ -623,3 +681,5 @@ fs.writeFileSync(ZIEL, JSON.stringify({
 console.log(`  ${RAEUME[RAUM].was}: ${N} Songs, ${bestK} Gruppen (Silhouette ${bestS.toFixed(3)}) → ${path.relative(WURZEL, ZIEL)}`);
 for (const g of gruppen) console.log(`    ${String(g.nr + 1).padStart(2)}. ${String(g.anzahl).padStart(3)} Songs  ${g.name}` +
   (g.erdung.bpm ? `  (${g.erdung.bpm} BPM nach Sunos Takt, ${g.erdung.lufs} LUFS)` : ''));
+/* Das Kurzergebnis im Morgenfenster ist die letzte Zeile - fuer Sunos Raum eine Summe statt der letzten Gruppe. */
+if (RAUM === 'suno') console.log(`→ Sunos Klang-Raum mit ${N} Titeln in ${bestK} Gruppen neu gezeichnet.`);

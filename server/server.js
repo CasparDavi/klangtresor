@@ -785,6 +785,9 @@ const MORGEN_SCHRITTE = [
   /* Die Karte ist in Sekunden gerechnet - immer, wenn der Musikstil
      lief, damit neue Songs ihren Platz am Himmel bekommen. */
   { id: 'musikstil-klangraum', schluessel: 'musikstil', name: 'Klangraum neu zeichnen', befehl: ['bin/karte.js'] },
+  /* SUNOS KLANG-RAUM (21.12.2026) aus Sunos Etiketten - haengt am Suno-Kreuz, nicht am Musikstil: er braucht nur, was
+     „Tonart und Tempo von Suno“ geholt hat, und ist in Sekunden gerechnet. Ohne Etiketten sagt der Schritt es und endet. */
+  { id: 'suno-klangraum', schluessel: 'sunoanalyse', name: 'Sunos Klang-Raum neu zeichnen', befehl: ['bin/karte.js', '--raum', 'suno'] },
   /* DER GESCHICHTEN-RAUM, falls er offen ist. Vier Schritte: Vektoren
      fuer neue Texte, Wortvektoren fuer die Ortsbegriffe, die Karte, die
      Text-Achsen. bin/karte.js zeichnet den Raum nur, wenn
@@ -3916,13 +3919,13 @@ const EXPORT_LAUF = path.join(WURZEL, 'library', 'export-lauf.json');
   }
   /* Musik-Karte (bin/karte.js) und Musikstil je Song (bin/klang.js).
 
-     ZWEI RAEUME: ?raum=klang|geschichten. Ohne Angabe kommt der
+     DREI RAEUME: ?raum=klang|geschichten|suno (Sunos Klang-Raum seit 21.12.2026). Ohne Angabe kommt der
      Klang-Raum - so bleiben alte Lesezeichen und der Sternenhimmel-
      Export gueltig. Der Lied-Raum (verkettete Vektoren) ist gestrichen:
      Caspar_D, 29.08.2026, "den kombinierten Raum machen wir nicht
      wieder auf". */
   if (p === '/api/karte' || p === '/api/klang') {
-    const RAUMDATEI = { klang: 'karte.json', geschichten: 'karte-geschichten.json' };
+    const RAUMDATEI = { klang: 'karte.json', geschichten: 'karte-geschichten.json', suno: 'karte-suno.json' };
     const raum = (u.searchParams.get('raum') || 'klang');
     const name = p === '/api/klang' ? 'klang.json' : (RAUMDATEI[raum] || RAUMDATEI.klang);
     const f = path.join(WURZEL, 'library', name);
@@ -4213,7 +4216,7 @@ const EXPORT_LAUF = path.join(WURZEL, 'library', 'export-lauf.json');
   }
   if (p === '/api/raeume') {
     const da = {};
-    for (const [r, n] of Object.entries({ klang: 'karte.json', geschichten: 'karte-geschichten.json' }))
+    for (const [r, n] of Object.entries({ klang: 'karte.json', geschichten: 'karte-geschichten.json', suno: 'karte-suno.json' }))
       da[r] = fs.existsSync(path.join(WURZEL, 'library', n));
     return jsonAntwort(res, da);
   }
@@ -4787,7 +4790,7 @@ const EXPORT_LAUF = path.join(WURZEL, 'library', 'export-lauf.json');
     const kl = jsonGemerkt('klang.json');
     const ke = kl && kl.songs && kl.songs[id];
     const nachbarn = {};
-    for (const [raum, datei] of [['klang', 'karte.json'], ['geschichten', 'karte-geschichten.json']]) {
+    for (const [raum, datei] of [['klang', 'karte.json'], ['geschichten', 'karte-geschichten.json'], ['suno', 'karte-suno.json']]) {
       const karte = jsonGemerkt(datei);
       const e = karte && Array.isArray(karte.songs) && karte.songs.find(x => x.id === id);
       nachbarn[raum] = e && Array.isArray(e.nachbarn)

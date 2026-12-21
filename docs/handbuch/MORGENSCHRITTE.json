@@ -102,6 +102,12 @@
   "kurzergebnis_muster": "→ Klangraum mit <n> Titeln in <n> Gruppen neu gezeichnet."
  },
  {
+  "schluessel": "sunoanalyse",
+  "name": "Sunos Klang-Raum neu zeichnen",
+  "was": "Zeichnet Sunos Klang-Raum neu, aus Sunos eigenen Klang-Etiketten jedes Titels: Genre, Stimmung, Instrumente und Gesangsart, jeweils mit Wahrscheinlichkeit. Gruppen ähnlich klingender Titel mit Namen, die Lage jedes Titels und seine acht nächsten Nachbarn – wie im Klangraum, nur aus Sunos Ohren. Braucht die Etiketten aus „Tonart und Tempo von Suno holen“; ohne sie wird der Schritt übersprungen.",
+  "kurzergebnis_muster": "→ Sunos Klang-Raum mit <n> Titeln in <n> Gruppen neu gezeichnet. | – nichts zu tun, noch keine Etiketten von Suno."
+ },
+ {
   "schluessel": "geschichten",
   "name": "Geschichten-Raum: Textabdruck für neue Titel",
   "was": "Liest den Text jedes Titels, streift Regieangaben in eckigen Klammern und angehängte Übersetzungen ab und ermittelt aus dem Gesungenen einen Textabdruck, an dem sich Nähe im Geschichten-Raum bemisst. Wo für einen Titel zehn verdichtete Stichwörter vorliegen, nimmt er diese statt des ganzen Textes. Gerechnet wird nur für neue oder veränderte Texte, Titel ohne Text bleiben außen vor; die bisherigen Abdrücke bleiben erhalten.",

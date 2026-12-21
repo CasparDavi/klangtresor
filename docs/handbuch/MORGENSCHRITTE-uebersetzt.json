@@ -248,5 +248,15 @@
    "name": "Получить тональность и темп от Suno",
    "was": "Запрашивает собственный анализ Suno для каждой своей песни без записи: тональность, темп и размер. Suno вычисляет его при первом запросе, не более пяти песен одновременно; кредиты не расходуются. Нужен доступ к Suno из этого окна («Подключить Suno»), который может только читать. Без него шаг пропускается."
   }
+ },
+ "suno-klangraum": {
+  "en": {
+   "name": "Redraw Suno's sound space",
+   "was": "Redraws Suno's sound space from Suno's own sound labels for every song: genre, mood, instruments and vocal style, each with a probability. Groups of similar-sounding songs with names, each song's place and its eight nearest neighbours – like the sound space, only through Suno's ears. Needs the labels from “Fetch key and tempo from Suno”; without them the step is skipped."
+  },
+  "ru": {
+   "name": "Перерисовать звуковое пространство Suno",
+   "was": "Заново рисует звуковое пространство Suno по собственным звуковым меткам Suno для каждой песни: жанр, настроение, инструменты и манера пения, каждая с вероятностью. Группы похоже звучащих песен с названиями, место каждой песни и её восемь ближайших соседей – как в звуковом пространстве, только ушами Suno. Нужны метки из шага «Получить тональность и темп от Suno»; без них шаг пропускается."
+  }
  }
 }
