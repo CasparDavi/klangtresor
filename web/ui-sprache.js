@@ -868,14 +868,11 @@
 
     ['profil.tonarten', 'Tonarten', 'Keys'],
     ['profil.tonarten.kopf', 'Grundton und Tongeschlecht', 'Root and mode'],
-    ['profil.tonarten.alle', 'Alle', 'All'],
-    ['profil.tonarten.sicher', 'Eindeutige', 'Clear'],
     ['profil.moll', 'Moll', 'minor'],
     ['profil.dur', 'Dur', 'major'],
     ['profil.unbestimmt', 'unbestimmt', 'undetermined'],
     ['profil.tonarten.tipp', '{ton} · {n} Titel ({moll} Moll, {dur} Dur, {offen} unbestimmt)', '{ton} · {n} titles ({moll} minor, {dur} major, {offen} undetermined)'],
-    ['profil.tonarten.fuss_sicher', '{n} von {m} Titeln: nur die, bei denen der Baß auf Sunos Eins eindeutig war — mindestens {p} % der Einsen auf demselben Ton.', '{n} of {m} titles: only those where the bass on Suno’s downbeat was clear — at least {p}% of the downbeats on the same pitch.'],
-    ['profil.tonarten.fuss_alle', 'Alle {n} Titel, auch die {m}, bei denen der Baß auf Sunos Eins zwischen mehreren Tönen wechselte; dort ist der Grundton geraten.', 'All {n} titles, including the {m} where the bass on Suno’s downbeat moved between pitches; there the root is a guess.'],
+    ['profil.tonarten.fuss_suno', '{n} Titel mit Sunos eigener Tonart. Unsere Messung aus den Instrumentspuren zählt hier nicht mit; {m} Titel haben von Suno noch keine.', '{n} titles with Suno’s own key. Our measurement from the instrument tracks is not counted here; {m} titles have none from Suno yet.'],
 
     ['profil.dl', 'Downloads bei Suno', 'Downloads on Suno'],
     ['profil.dl.frei', 'von {n} frei in dieser Periode', 'of {n} free this period'],

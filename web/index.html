@@ -19014,11 +19014,16 @@ async function profilWoerterFuellen(){
    Messung nicht hat.
 -------------------------------------------------------------------- */
 const TONREIHE = ['C','C#','D','D#','E','F','F#','G','G#','A','A#','H'];
-const TON_SICHER = 0.4;   /* ab hier gilt der Grundton als eindeutig */
+/* NUR SUNOS TONARTEN (Caspar_D, 21.12.2026: „es sollen nur sunos titel tonarten analysiert werden im Profil").
+   Bis dahin zaehlte die Reihe die eigene Messung aus bin/toene.js, mit einem Umschalter „Eindeutige" fuer die
+   Songs, bei denen der Bass auf der Eins sicher war (einsAnteil >= 0,4). Die Messung vom 21.12.2026 an den 10
+   neuesten Titeln zeigte, dass auch der sichere Grundton oft die Dominante ist. Umschalter und Schwelle sind
+   darum weg; die eigene Messung bleibt im Index (tonartEigen), bis sie verlaesslich ist. */
 
 function profilTonartenFuellen(){
   const ziel = $('profiltonarten'); if (!ziel) return;
-  const mit = alle.filter(s => !s.fremd && s.analyse && s.analyse.tonart && s.analyse.tonart.grund);
+  const eigene = alle.filter(s => !s.fremd);
+  const mit = eigene.filter(s => s.analyse && s.analyse.tonart && s.analyse.tonart.grund && s.analyse.tonart.quelle === 'suno');
   if (!mit.length){ ziel.style.display = 'none'; return; }
   ziel.style.removeProperty('display');
 
@@ -19029,9 +19034,7 @@ function profilTonartenFuellen(){
   const kopf = document.createElement('div'); kopf.className = 'diatitel';
   kopf.innerHTML = SYM('analyse') + ' ';
   kopf.appendChild(document.createTextNode(t('profil.tonarten.kopf')));
-  const chips = document.createElement('span');
-  chips.style.cssText = 'margin-left:auto;display:flex;gap:6px';
-  kopf.appendChild(chips); w.appendChild(kopf);
+  w.appendChild(kopf);
 
   const reihe = document.createElement('div'); reihe.className = 'sr hoch'; w.appendChild(reihe);
   const tonZeigen = (grund) => (sprache() === 'en' && grund === 'H') ? 'B' : grund;
@@ -19082,18 +19085,8 @@ function profilTonartenFuellen(){
   const legende = document.createElement('div'); legende.className = 'stapellegende';
   const fuss = document.createElement('div'); fuss.className = 'fussnote';
 
-  const sicher = mit.filter(s => (s.analyse.tonart.sicher || 0) >= TON_SICHER);
-  /* KURZE LASCHEN (26.08.2026). Sie hiessen "Alle 321" und "Eindeutige
-     183"; seit die Tonarten sich die Panelbreite mit dem Woerterbild
-     teilen, brach der Kopf damit um. Die Zahlen stehen jetzt in der
-     Fussnote, wo ohnehin steht, was sie bedeuten. */
-  const FEN = [['alle', t('profil.tonarten.alle')], ['sicher', t('profil.tonarten.sicher')]];
-  let fen = localStorage.getItem('tonartFenster') || 'alle';
-
   const zeichnen = () => {
-    localStorage.setItem('tonartFenster', fen);
-    [...chips.children].forEach(c => c.classList.toggle('an', c.dataset.f === fen));
-    const menge = fen === 'sicher' ? sicher : mit;
+    const menge = mit;
 
     /* Erst zaehlen, dann zeichnen: je Tonklasse eine Zeile mit den
        drei Lagen. */
@@ -19148,17 +19141,9 @@ function profilTonartenFuellen(){
        Legendenpille wieder (Regel 23 - die Legende zeigt, statt zu
        beschreiben). Die Fussnote sagt nur noch, was man dem Bild NICHT
        ansieht: wie sicher die Messung war. */
-    fuss.textContent = (fen === 'sicher'
-        ? t('profil.tonarten.fuss_sicher', { n: sicher.length, m: mit.length, p: Math.round(TON_SICHER*100) })
-        : t('profil.tonarten.fuss_alle', { n: mit.length, m: mit.length - sicher.length }));
+    fuss.textContent = t('profil.tonarten.fuss_suno', { n: mit.length, m: eigene.length - mit.length });
   };
 
-  for (const [f, tx] of FEN){
-    const c = document.createElement('span'); c.className = 'chip';
-    c.dataset.f = f; c.textContent = tx; c.style.cursor = 'pointer';
-    c.onclick = () => { fen = f; zeichnen(); };
-    chips.appendChild(c);
-  }
   w.appendChild(legende); w.appendChild(fuss);
   zeichnen();
 }
