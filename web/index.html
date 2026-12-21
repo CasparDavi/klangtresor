@@ -2919,14 +2919,14 @@ html.ohnevollbild #kopfvoll{display:none!important}
 #morgenkasten{width:min(640px,92vw);max-height:82vh;overflow:auto;
   background:#0d0d0f;border:1px solid #2a2a2e;border-radius:12px;padding:20px 22px;
   box-shadow:0 20px 70px rgba(0,0,0,.7)}
-/* ABSCHNITTE UNTEREINANDER, PUNKTE IN DREI SPALTEN (Caspar_D, 21.12.2026, Skizze).
-   Vorher standen die Gruppen als Spalten nebeneinander; die kuerzeste liess unter
-   sich eine leere Flaeche. Jetzt geht jeder Abschnitt ueber die volle Breite, mit
-   derselben Ueberschrift wie "Neue Zahlen", und seine Punkte laufen in drei
-   Spalten hintereinander weg - die Hoehe ist nie groesser als der Inhalt. */
-#morgenauswahl{margin:4px 0 4px}
-#morgenkasten #morgenauswahl h3:first-child{margin-top:18px}   /* jede Gruppe beginnt mit ihrer Ueberschrift - die Regel fuer das erste h3 im Kasten gilt hier nicht */
-#morgenauswahl .mkreuze{display:grid;grid-template-columns:repeat(3,1fr);gap:2px 16px}
+/* EIN RASTER, DREI SPALTEN, ALLES HINTEREINANDER WEG (Caspar_D, 21.12.2026: "alles
+   dreispaltig, auch die Abschnittsueberschriften nur in einer Spalte"). Jede
+   Ueberschrift mit ihrem Erklaersatz ist eine Zelle wie jeder Punkt; die Gruppen
+   selbst geben ihre Kinder ans Raster weiter (display:contents). Vorher standen
+   die Gruppen als Spalten nebeneinander, und unter der kuerzesten blieb Leere. */
+#morgenauswahl{margin:16px 0 4px;display:grid;grid-template-columns:repeat(3,1fr);gap:14px 16px;align-items:start}
+#morgenauswahl > div, #morgenauswahl .mkreuze{display:contents}
+#morgenkasten #morgenauswahl h3{margin:0 0 5px}
 #morgenauswahl .mstatus{font-size:11px;color:var(--schwach);margin:0 0 8px;line-height:1.4}
 #morgenauswahl .mkreuz{display:flex;gap:8px;align-items:flex-start;margin:0 0 6px;cursor:pointer;font-size:11px;line-height:1.4}
 #morgenauswahl .mkreuz .pille{flex:0 0 auto;width:20px;height:20px;margin-top:-2px;padding:0;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:12px;line-height:1}
@@ -3730,10 +3730,10 @@ h3 .infoknopf .ico{width:14px;height:14px}
 /* Die Liste: eine Kachel je Zeile, Befunde daneben.
    Kein Rahmen um die Zeilen - der Abstand trennt sie, und ein Gitter
    aus Linien waere lauter als die Sache. */
-/* Neue Zahlen zweispaltig (Caspar_D, 21.12.2026); Ueberschriften und Fussnoten ueber die volle Breite */
-#morgenliste{display:grid;grid-template-columns:1fr 1fr;gap:2px 12px}
+/* Neue Zahlen dreispaltig wie die Auswahl darunter (Caspar_D, 21.12.2026); Ueberschriften und Fussnoten ueber die volle Breite */
+#morgenliste{display:grid;grid-template-columns:repeat(3,1fr);gap:2px 12px}
 #morgenliste > :not(.mz){grid-column:1 / -1}
-#morgenliste .mz{min-width:0}
+#morgenliste .mz, #morgenliste .mz > div{min-width:0}   /* sonst laeuft ein langer Titel in die Nachbarspalte statt in die Auslassungspunkte */
 /* ZWEI SPALTEN, NICHT DREI: Bild, und daneben Titel mit dem Befund
    DARUNTER. Die Zahlen standen rechtsbündig in einer dritten Spalte -
    dann liest man erst den Titel, springt nach rechts, und muss für die
@@ -23367,7 +23367,7 @@ async function morgenAuswahlBauen(){
   gruppen[1][2] = (zg.verbunden ? esc(t('morgen.suno.verbunden', { datum: zgDatum }))
       : esc(zg.fehler || t('morgen.suno.nicht')))
     + ` <button class="knopf" id="sunozugangknopf">${esc(t(zg.verbunden ? 'morgen.suno.trennen' : 'morgen.suno.verbinden'))}</button>`;
-  el.innerHTML = gruppen.map(([g, titel, status]) => `<div data-g="${g}"><h3>${titel}</h3><div class="mstatus">${status}</div><div class="mkreuze">`
+  el.innerHTML = gruppen.map(([g, titel, status]) => `<div data-g="${g}"><div class="mkopf"><h3>${titel}</h3><div class="mstatus">${status}</div></div><div class="mkreuze">`
     + MORGEN_KREUZE.filter(k => k.gruppe === g).map(k => {
       const an = !aus.has(k.schluessel);
       const ohneZugang = k.gruppe === 'suno' && !zg.verbunden;
