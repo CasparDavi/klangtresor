@@ -7360,7 +7360,9 @@
            (Caspar_D, 25.08.2026). */
         vEl.style.color = lage === 'weiblich' ? '#f97b14'
                         : lage === 'männlich' ? '#4b93f0' : '#9a9aa2';
-        vEl.title = lage === 'instrumental'
+        /* titel bringt die Herkunft mit (Suno oder die Hz-Angabe, 21.12.2026) */
+        vEl.title = (t && t.stimme && t.stimme.titel) ? t.stimme.titel
+          : lage === 'instrumental'
           ? T('sa.lage.ohne')
           : (t && t.stimme && t.stimme.n) ? T('sa.lage.n', { n:t.stimme.n }) : '';
       }

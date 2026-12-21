@@ -1598,6 +1598,8 @@
     ['sa.lage.maennlich', 'männlich', 'male'],
     ['sa.lage.instrumental', 'instrumental', 'instrumental'],
     ['sa.lage.ohne', 'Ohne Gesang — hier wird keine Stimme gemessen', 'No vocal — no voice is measured here'],
+    ['sa.lage.hz', 'Mittlere Tonhöhe des Gesangs, aus {n} gemessenen Tonhöhen. Ob Frau oder Mann singt, sagt sie nicht verlässlich; das nennt nur Suno, und nur wo es beim Erzeugen eingestellt war.', 'Median pitch of the vocals, from {n} measured pitches. It does not reliably tell whether a woman or a man is singing; only Suno states that, and only where it was set at creation.'],
+    ['steck.stimme.suno', 'Angabe von Suno (beim Erzeugen eingestellt)', 'Stated by Suno (set at creation)'],
     ['sa.lage.n', '{n} gemessene Tonhöhen', '{n} measured pitches'],
     ['sa.berechne', 'berechne…', 'computing…'],
 

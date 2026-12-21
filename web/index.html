@@ -12356,7 +12356,9 @@ function karteSteckbrief(s, p){
           ? ' <small title="' + esc(t('steck.tonart.eigen')) + '">(' + a.tonartEigen.grund + (a.tonartEigen.art ? ' ' + a.tonartEigen.art : ', ' + esc(t('steck.tonart.offen'))) + ')</small>' : '')
     : null;
   const mess = [a.bpm && `${Math.round(a.bpm)} BPM`, tonart, a.lufs != null && `${dezimal(a.lufs)} LUFS`,
-    a.stimme && a.stimme !== 'gemischt' ? a.stimme : null].filter(Boolean).join(' · ');
+    /* Stimme nur noch aus Sunos vocal_gender (21.12.2026, bin/analyse-index.js) - mit Herkunft, wie die Tonart */
+    (a.stimme === 'weiblich' || a.stimme === 'männlich')
+      ? esc(t(a.stimme === 'weiblich' ? 'sa.lage.weiblich' : 'sa.lage.maennlich')) + ' <small title="' + esc(t('steck.stimme.suno')) + '">Suno</small>' : null].filter(Boolean).join(' · ');
   const datum = s.erstellt ? new Date(s.erstellt).toLocaleDateString(localeTag()) : '';
   const nachbarn = (p.nachbarn || []).slice(0, 6).map(([id]) => song(id)).filter(Boolean);
   el.innerHTML = `<div class="kopf"><img src="${artworkBild(s.id)}" alt="" onerror="this.style.visibility='hidden'">` +
@@ -23553,10 +23555,18 @@ async function analyzerAufbauen(){
        trägt bei Naturklang Übersprechen statt Schweigen, und YIN findet
        darin hunderte Tonhöhen. Die sechs Hüllkurven bleiben, die sind
        gemessen. */
+    /* FRAU ODER MANN SAGT NUR SUNO (Caspar_D, 21.12.2026). Die eigene Messung nannte Frauen fast immer
+       „maennlich“ (15 von 16) - die Tonhoehen ueberlappen zu weit. Darum: Sunos vocal_gender vorn, wo es
+       eingestellt war; sonst nur die mittlere Tonhoehe des Gesangs in Hz, grau und ohne Geschlecht. */
     toene:  (() => {
       const t = (toeneDaten && toeneDaten.songs && toeneDaten.songs[bSong.id]) || null;
-      if (!t || !istInstrumental(bSong)) return t;
-      return { ...t, stimme: { lage: 'instrumental', grund: window.t('lyrik.instrumental') } };
+      if (istInstrumental(bSong)) return t && { ...t, stimme: { lage: 'instrumental', grund: window.t('lyrik.instrumental') } };
+      const katalog = song(bSong.id);   /* bSong ist die Buehnenfassung ohne analyse; der Katalogeintrag traegt sie */
+      const suno = katalog && katalog.analyse && katalog.analyse.stimme;
+      if (suno === 'weiblich' || suno === 'männlich') return { ...(t || {}), stimme: { lage: suno, titel: window.t('steck.stimme.suno') } };
+      const v = t && t.stimme;
+      if (v && v.median) return { ...t, stimme: { lage: v.median + ' Hz', titel: window.t('sa.lage.hz', { n: v.n }) } };
+      return t;
     })(),
     stehendeToene: (stoerfrequenzen && stoerfrequenzen.songs && stoerfrequenzen.songs[bSong.id]) || null });
 

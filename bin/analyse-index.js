@@ -152,6 +152,21 @@ const SUNO_TON = (() => {
     return r;
   } catch (e) { return {}; }
 })();
+/* SUNOS STIMMGESCHLECHT (Caspar_D, 21.12.2026: „so machen wir das“). 'stimme' ist oben totgelegt, weil die alte
+   Messung den ganzen Mix las. Die neuere eigene Messung (bin/toene.js, p25 der Tonhoehe auf der Gesangsspur) nannte
+   bei 16 Titeln, die Suno als „female“ fuehrt, 15-mal „maennlich“ - die Tonhoehen von Frauen und Maennern
+   ueberlappen in diesen Liedern zu weit (Median Frauen 185-279 Hz, Maenner 95-296 Hz). Darum zaehlt allein Sunos
+   vocal_gender, und das gibt es nur, wo es beim Erzeugen eingestellt war (77 von 362). Wo es fehlt, bleibt das Feld
+   leer; die eigene Messung zeigt nur noch die Tonhoehe in Hz, kein Geschlecht. */
+const SUNO_STIMME = (() => {
+  try {
+    const d = JSON.parse(fs.readFileSync(path.join(WURZEL, 'library', 'suno-analyse.json'), 'utf8'));
+    const r = {};
+    for (const [id, e] of Object.entries(d.songs || {}))
+      if (e && (e.stimme === 'female' || e.stimme === 'male')) r[id] = e.stimme === 'female' ? 'weiblich' : 'männlich';
+    return r;
+  } catch (e) { return {}; }
+})();
 
 const index = {};
 let gut = 0, schief = 0;
@@ -163,6 +178,7 @@ for (const f of dateien) {
     index[id] = ohneTote(skalare(k));
     if (SUNO_TON[id]) { index[id].tonart = SUNO_TON[id]; if (TON[id]) index[id].tonartEigen = TON[id]; }
     else if (TON[id]) index[id].tonart = TON[id];
+    if (SUNO_STIMME[id]) index[id].stimme = SUNO_STIMME[id];
     gut++;
   } catch (e) { schief++; }
 }
