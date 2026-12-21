@@ -687,6 +687,10 @@ Quinte über Suno: Der Bass auf der Eins trifft die Dominante. Basic Pitch (npm 
 Folgerung: Der Grundton aus dem Bass ist die Schwachstelle, nicht nur das Tongeschlecht. Wege: (a) Sunos Analyse über die
 Ernte des Lesezeichens holen, falls studio-api sie anbietet — offen; (b) `toene.js` auf einen Tonvorrat aller Stems
 umstellen statt Bass-auf-der-Eins; (c) Basic Pitch als ONNX mit `onnxruntime-node` (Modell `nmp.onnx` im Python-Paket).
+**Gebaut am 21.12.2026: (a) über einen eigenen, nur lesenden Suno-Zugang** (bin/suno-zugang.js, bin/suno-analyse.js);
+Profil zählt nur noch Sunos Tonarten. **Offen: die eigene Messung ertüchtigen** (Caspar_D: „vielleicht können wir unsere
+Messung auch noch soweit ertüchtigen, dass sie verlässliche Werte liefert“). Sunos Tonart ist jetzt der Maßstab, an dem
+sich (b) und (c) messen lassen — Stichprobe zuerst, Trefferquote mit Zufallsboden (1 von 24 für Grundton und Geschlecht).
 
 ### Dritte Stufe der Farbwahl
 Bei den **21 Covern mit nur einem Ton** entsteht die Palette derzeit aus
