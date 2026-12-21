@@ -502,21 +502,47 @@ function zonenSchreiben() {
    Ohne Notenzonen (keine Schläge, keine WAV) bleibt es beim Bass auf der Eins, unten. */
 const KK = { Dur: [6.35,2.23,3.48,2.33,4.38,4.09,2.52,5.19,2.39,3.66,2.29,2.88],
              Moll: [6.33,2.68,3.52,5.38,2.60,3.53,2.54,4.75,3.98,2.69,3.34,3.17] };
-function tonartAusZonen(nz) {
+/* NACHGESCHAERFT (Caspar_D, 21.12.2026: „a und b“). Nachgezaehlt blieben 117 Abweichungen von Suno: 41 gleicher
+   Grundton mit anderem Geschlecht, 30 eine Quinte oder Quarte daneben, 20 Paralleltonart, 26 sonstige.
+   (b) DIE EINS ZAEHLT MIT. Neben dem Tonvorrat des ganzen Liedes wird der Vorrat auf der Eins (Zonen im ersten
+   Teil eines Schlags mit der Nummer 1) mit halbem Gewicht dazugenommen. Fuenffach kreuzvalidiert gegen
+   Schlussakkord, Basston (staerkster Ton der Zone) und andere Gewichte: Nur die Eins half, auf ungesehenen
+   Titeln 249 statt 242 von 359 gleich wie Suno; Grundton gleich jetzt 294 statt 283, Quinte daneben 26 statt 30.
+   (a) DUR ODER MOLL DARF OFFEN BLEIBEN. Liegen Dur und Moll auf dem gewaehlten Grundton naeher als 0,04
+   beieinander, klingt die Terz kaum (Powerchords sind Grundton und Quinte) - dann weiss es niemand. Unter der
+   Schwelle stimmten wir mit Suno nur so oft ueberein wie der Zufall (beide Seiten sagen meist Moll, Zufall 59 %),
+   darueber zu 90 %. Unter der Schwelle wird darum kein Geschlecht genannt (art null), 49 von 359 Titeln. */
+const EINS_GEWICHT = 0.5, OFFEN_UNTER = 0.04;
+function tonartAusZonen(nz, schlaege) {
   if (!nz || !Array.isArray(nz.zonen) || nz.zonen.length < 16) return null;
-  const v = new Array(12).fill(0);
+  const v = new Array(12).fill(0), eins = new Array(12).fill(0);
+  const sch = Array.isArray(schlaege) && schlaege.length >= 8 ? schlaege : null;
+  let j = 0, hatEins = false;
   for (const z of nz.zonen) {
-    const d = (z[1] - z[0]) / 1000;
-    for (let n = 0; n < 12; n++) { const x = z[3 + n] / 255; v[n] += x * x * d; }
+    const d = (z[1] - z[0]) / 1000, a = z[0] / 1000;
+    let aufEins = false;
+    if (sch) {
+      while (j + 1 < sch.length && sch[j + 1][0] <= a) j++;
+      const L = j + 1 < sch.length ? sch[j + 1][0] - sch[j][0] : 0;
+      aufEins = sch[j][1] === 1 && L > 0 && (a - sch[j][0]) < 0.4 * L;
+    }
+    for (let n = 0; n < 12; n++) {
+      const x = z[3 + n] / 255, w = x * x * d;
+      v[n] += w; if (aufEins) { eins[n] += w; hatEins = true; }
+    }
   }
+  const g = hatEins ? EINS_GEWICHT : 0;
+  const wert = (t, art) => { const p = KK[art].map((_, i) => KK[art][(i - t + 12) % 12]);
+    return (korr(v, p) + (g ? g * korr(eins, p) : 0)) / (1 + g); };
   let best = null;
   for (let t = 0; t < 12; t++) for (const art of ['Dur', 'Moll']) {
-    const p = KK[art], r = korr(v, p.map((_, i) => p[(i - t + 12) % 12]));
-    if (!best || r > best.r) best = { r, t, art };
+    const r = wert(t, art); if (!best || r > best.r) best = { r, t, art };
   }
   if (!best || !(best.r > 0)) return null;
-  return { grund: NOTEN[best.t], art: best.art, name: NOTEN[best.t] + ' ' + best.art,
-           woher: 'mixprofil', r: +best.r.toFixed(3), zonen: nz.zonen.length };
+  const abstand = Math.abs(wert(best.t, 'Dur') - wert(best.t, 'Moll'));
+  const art = abstand < OFFEN_UNTER ? null : best.art;
+  return { grund: NOTEN[best.t], art, name: NOTEN[best.t] + (art ? ' ' + art : ''), woher: 'mixprofil', fassung: 2,
+           r: +best.r.toFixed(3), durMoll: +abstand.toFixed(3), zonen: nz.zonen.length };
 }
 
 /* ---- Ein Lied -------------------------------------------------------- */
@@ -556,7 +582,7 @@ function vermessen(s) {
     hatNotenzonen: !!nz,
     zonenRaster: nz ? nz.raster : null,
     zonenSchlaege: nz ? nz.schlaege : null,
-    tonart: tonartAusZonen(nz) || tonart(noten, s.schlaege || []),
+    tonart: tonartAusZonen(nz, s.schlaege) || tonart(noten, s.schlaege || []),
     /* KEINE STIMMMESSUNG BEI INSTRUMENTALEN STUECKEN (Caspar_D,
        25.08.2026: "dann weiss Klangtresor sofort, hier keine
        Stimm-Analysen machen").
@@ -603,13 +629,14 @@ const VERFAHREN = 'Huellkurven aus den Stems · Tonart: Krumhansl-Kessler auf de
 
   /* UMSTELLEN OHNE NEU ZU RECHNEN (21.12.2026): Die Tonart aus dem Mixprofil braucht nur die Notenzonen, die
      schon in notenzonen.json liegen. Jeder Eintrag mit Zonen und alter Tonart wird hier umgestellt - Sekunden,
-     kein Audio. Danach greift die Regel nicht mehr (woher 'mixprofil'). */
+     kein Audio. Danach greift die Regel nicht mehr (woher 'mixprofil', fassung 2 - die Fassung 2 mit Eins und
+     offenem Geschlecht stellt die Fassung 1 einmal um). */
   if (!roh) {
     let umgestellt = 0, alleZonen = null;
     for (const [id, e] of Object.entries(ergebnis)) {
-      if (!e || !e.hatNotenzonen || (e.tonart && e.tonart.woher === 'mixprofil')) continue;
+      if (!e || !e.hatNotenzonen || (e.tonart && e.tonart.woher === 'mixprofil' && e.tonart.fassung >= 2)) continue;
       if (!alleZonen) { try { alleZonen = JSON.parse(fs.readFileSync(ZONEN, 'utf8')).songs || {}; } catch (x) { alleZonen = {}; } }
-      const t = tonartAusZonen(alleZonen[id]);
+      const t = tonartAusZonen(alleZonen[id], ((katalog.songs || {})[id] || {}).schlaege);
       if (t) { e.tonart = t; umgestellt++; }
     }
     if (umgestellt) {

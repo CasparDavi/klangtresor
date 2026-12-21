@@ -12332,12 +12332,15 @@ function karteSteckbrief(s, p){
      eingesetzt stand hier "[object Object]" (Caspar_D, 28.08.2026:
      "übrigens tauchen komische Enitites auf"). Bei unsicherer Erkennung
      ein Fragezeichen: lieber zugeben, dass man nicht sicher ist. */
+  /* Dur oder Moll offen (21.12.2026): klingt die Terz kaum, nennt die eigene Messung nur den Grundton - grau
+     gesagt statt still weggelassen. Sunos Tonart nennt immer ein Geschlecht. */
+  const offen = (r) => ' <small style="color:var(--schwach)" title="' + esc(t('steck.tonart.offen_titel')) + '">' + (r ? ', ' : '') + esc(t('steck.tonart.offen')) + '</small>';
   const tonart = a.tonart && a.tonart.grund
-    ? a.tonart.grund + (a.tonart.art ? ' ' + a.tonart.art : '') + ((a.tonart.sicher ?? 1) < 0.5 ? ' ?' : '')
+    ? a.tonart.grund + (a.tonart.art ? ' ' + a.tonart.art : a.tonart.quelle !== 'suno' ? offen(false) : '') + ((a.tonart.sicher ?? 1) < 0.5 ? ' ?' : '')
       /* Sunos Tonart vorn, die eigene Messung klein dahinter, wenn sie abweicht (Caspar_D, 21.12.2026: 1b) */
       + (a.tonart.quelle === 'suno' ? ' <small title="' + esc(t('steck.tonart.suno')) + '">Suno</small>' : '')
       + (a.tonartEigen && (a.tonartEigen.grund !== a.tonart.grund || (a.tonartEigen.art && a.tonartEigen.art !== a.tonart.art))
-          ? ' <small title="' + esc(t('steck.tonart.eigen')) + '">(' + a.tonartEigen.grund + (a.tonartEigen.art ? ' ' + a.tonartEigen.art : '') + ')</small>' : '')
+          ? ' <small title="' + esc(t('steck.tonart.eigen')) + '">(' + a.tonartEigen.grund + (a.tonartEigen.art ? ' ' + a.tonartEigen.art : ', ' + esc(t('steck.tonart.offen'))) + ')</small>' : '')
     : null;
   const mess = [a.bpm && `${Math.round(a.bpm)} BPM`, tonart, a.lufs != null && `${dezimal(a.lufs)} LUFS`,
     a.stimme && a.stimme !== 'gemischt' ? a.stimme : null].filter(Boolean).join(' · ');
