@@ -553,8 +553,17 @@ function vermessen(s) {
 
   let liste = Object.values(katalog.songs || {})
     .filter(s => fs.existsSync(path.join(SONGS, s.id, 'stems', 'piano.flac')));
+  /* OHNE SCHLAEGE GERECHNET HEISST NOCH NICHT GERECHNET (21.12.2026). Sunos Schlaege kommen mit
+     der Ernte des Lesezeichens, oft erst nach den Stems. Lief dieser Schritt vorher, blieb ein
+     Eintrag ohne Notenzonen und ohne Tonart stehen - und weil er da war, wurde er nie wieder
+     angefasst: seit dem 01.11.2026 hatten alle 20 neuen Titel keine Tonart. Darum wird ein solcher
+     Eintrag nachgerechnet, sobald die Schlaege da sind. Keine Schleife: mit Schlaegen und audio.wav
+     entstehen die Notenzonen, und dann greift die Regel nicht mehr. */
+  const ohneSchlaege = (s) => { const e = ergebnis[s.id];
+    return !!e && !e.hatNotenzonen && !e.tonart && (s.schlaege || []).length >= 8
+      && fs.existsSync(path.join(SONGS, s.id, 'audio.wav')); };
   if (nur) liste = liste.filter(s => s.id === nur);
-  else if (!neu) liste = liste.filter(s => !ergebnis[s.id]);
+  else if (!neu) liste = liste.filter(s => !ergebnis[s.id] || ohneSchlaege(s));
   if (anzahl) liste = liste.slice(0, anzahl);
 
   if (!liste.length) { console.log('  Töne: nichts zu tun (Stems fehlen oder alles gerechnet).'); return; }
