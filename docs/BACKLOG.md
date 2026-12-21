@@ -691,6 +691,11 @@ umstellen statt Bass-auf-der-Eins; (c) Basic Pitch als ONNX mit `onnxruntime-nod
 Profil zählt nur noch Sunos Tonarten. **Offen: die eigene Messung ertüchtigen** (Caspar_D: „vielleicht können wir unsere
 Messung auch noch soweit ertüchtigen, dass sie verlässliche Werte liefert“). Sunos Tonart ist jetzt der Maßstab, an dem
 sich (b) und (c) messen lassen — Stichprobe zuerst, Trefferquote mit Zufallsboden (1 von 24 für Grundton und Geschlecht).
+**Ertüchtigt am 21.12.2026** (e7ef1c2, e2bd96a): Tonvorrat des Mixes aus den Notenzonen gegen Krumhansl-Kessler, die Eins
+mit halbem Gewicht dazu. Fünffach kreuzvalidiert, Grundton und Geschlecht wie Suno: 46 % → 65 % → 69 % (Zufall 4 %);
+Grundton allein 82 %. Liegen Dur und Moll auf dem Grundton näher als 0,04, bleibt das Geschlecht offen (52 Titel; dort
+stimmte es nur so oft wie der Zufall, 59 %), sonst 90 % wie Suno. Schlussakkord und Basston halfen nicht. Rest: 26 × Quinte,
+17 × Paralleltonart, 24 × anderes Geschlecht, 22 × sonstiges — ab hier misst man eher Sunos Eigenheiten. (c) Basic Pitch bleibt Möglichkeit.
 
 ### Dritte Stufe der Farbwahl
 Bei den **21 Covern mit nur einem Ton** entsteht die Palette derzeit aus
