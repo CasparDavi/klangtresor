@@ -678,6 +678,16 @@ ist schon da. **Vor jedem Bau zuerst messen** (Stichprobe, 10 neueste Titel): Wi
 eigener Tonartangabe überein, und wie oft steht nur ein Grundton? Erst die Lücke, dann das Werkzeug.
 Noch nicht eingestuft — Entscheidung bei Caspar_D.
 
+**Gemessen am 21.12.2026** (10 neueste Titel, je Lied eine Sprachfassung). Sunos eigene Tonart kommt aus
+`audio-analysis` (Suno-MCP, lesend, kostenlos; im Produkt nicht verfügbar). Grundton von `toene.js` = Suno bei 6 von 10
+(Zufall ≈ 1 von 12). Dur/Moll offen bei 5 von 10; Suno sagt bei allen zehn Moll. Drei Abweichungen liegen genau eine
+Quinte über Suno: Der Bass auf der Eins trifft die Dominante. Basic Pitch (npm `@spotify/basic-pitch`, tfjs, Gesangsstem,
+2 min je Titel, 1,7-fache Echtzeit auf einem Kern) als dritte Stimme bei den 5 strittigen: 3 × wie Suno, 1 × wie
+`toene.js`, 1 × unklar (zu wenig Noten). Bei einem Titel nannte der Stil-Prompt D-Moll, Suno und Basic Pitch hören E-Moll.
+Folgerung: Der Grundton aus dem Bass ist die Schwachstelle, nicht nur das Tongeschlecht. Wege: (a) Sunos Analyse über die
+Ernte des Lesezeichens holen, falls studio-api sie anbietet — offen; (b) `toene.js` auf einen Tonvorrat aller Stems
+umstellen statt Bass-auf-der-Eins; (c) Basic Pitch als ONNX mit `onnxruntime-node` (Modell `nmp.onnx` im Python-Paket).
+
 ### Dritte Stufe der Farbwahl
 Bei den **21 Covern mit nur einem Ton** entsteht die Palette derzeit aus
 diesem einen Ton. Besser wäre, sie aus dessen **Helligkeits- und
