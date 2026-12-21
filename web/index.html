@@ -2240,7 +2240,11 @@ html.toener .bart::after{content:'';position:absolute;inset:0;z-index:0;
    zeigte dann ein leeres Kaestchen mit dem Symbol fuer ein kaputtes
    Bild - "sieht wie ein Grafikfehler aus" (Tarja, 09.09.2026). Jetzt ein
    bewusster Platzhalter: Umriss in der Akzentfarbe, Flaeche des Hauses. */
-#pbild.leer, img.leer{border:1px solid var(--akzent);background:var(--flaeche2);object-fit:contain;padding:22%;box-sizing:border-box;opacity:.85}
+/* HEISST 'bildleer', NICHT 'leer' (21.12.2026) - dieselbe Kollision wie bei
+   der Caption-Marke ('ohne'): .leer ist die Leermeldung mit padding 70px und
+   grid-column 1/-1. Ein fehlendes Bildchen in der Morgenliste wurde dadurch
+   zu einem 256 px hohen leeren Block. */
+#pbild.bildleer, img.bildleer{border:1px solid var(--akzent);background:var(--flaeche2);object-fit:contain;padding:22%;box-sizing:border-box;opacity:.85}
 .pinfo{flex:1;min-width:0;cursor:pointer}
 .pinfo b{display:block;font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .pinfo span{color:var(--schwach);font-size:12px}
@@ -2915,7 +2919,15 @@ html.ohnevollbild #kopfvoll{display:none!important}
 #morgenkasten{width:min(640px,92vw);max-height:82vh;overflow:auto;
   background:#0d0d0f;border:1px solid #2a2a2e;border-radius:12px;padding:20px 22px;
   box-shadow:0 20px 70px rgba(0,0,0,.7)}
-#morgenauswahl{margin:12px 0 4px;display:grid;grid-template-columns:1fr 1fr 1fr;gap:16px}
+#morgenauswahl{margin:12px 0 4px;display:grid;grid-template-columns:1fr 1fr 1fr;grid-template-rows:auto 1fr;gap:16px}
+/* Die vierte Gruppe (eigener Suno-Zugang) steht in der ersten Spalte unter
+   der kurzen Login-Gruppe; die beiden langen Gruppen reichen ueber beide
+   Zeilen. Vorher rutschte sie in eine eigene Zeile, und unter den ersten
+   zwei Spalten blieb eine leere Flaeche (Caspar_D, 21.12.2026). */
+#morgenauswahl > [data-g=login]{grid-column:1;grid-row:1}
+#morgenauswahl > [data-g=suno]{grid-column:1;grid-row:2}
+#morgenauswahl > [data-g=public]{grid-column:2;grid-row:1 / span 2}
+#morgenauswahl > [data-g=lokal]{grid-column:3;grid-row:1 / span 2}
 #morgenauswahl h4{margin:0 0 5px;font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:#8a8a90;font-weight:600}
 #morgenauswahl .mstatus{font-size:11px;color:var(--schwach);margin:0 0 8px;line-height:1.4}
 #morgenauswahl .mkreuz{display:flex;gap:8px;align-items:flex-start;margin:0 0 6px;cursor:pointer;font-size:11px;line-height:1.4}
@@ -5128,7 +5140,7 @@ h3 .infoknopf .ico{width:14px;height:14px}
 <div id="player">
   <div id="leiste"><div id="fortschritt"></div></div>
   <div class="preihe">
-    <img id="pbild" alt="" title="Bühne (großer Text)" data-i18n-title="player.buehne_bild" onerror="pbildLeer(this)" onload="this.classList.remove('leer')">
+    <img id="pbild" alt="" title="Bühne (großer Text)" data-i18n-title="player.buehne_bild" onerror="pbildLeer(this)" onload="this.classList.remove('bildleer')">
     <div class="pinfo">
       <b id="ptitel"></b>
       <button id="psongeq" class="songeqpille" hidden onclick="songEqUmschalten()"></button>
@@ -16047,7 +16059,7 @@ function bildRueckfall(img){
     return;
   }
   img.dataset.rueckfall = '1';
-  img.classList.add('leer');
+  img.classList.add('bildleer');
   img.src = BILD_LEER;
 }
 const pbildLeer = bildRueckfall;
@@ -16063,7 +16075,7 @@ document.addEventListener('error', (e) => {
   bildRueckfall(img);
 }, true);
 /* Bilder, die ein Ersatz ueber onload wieder scharf macht */
-document.addEventListener('load', (e) => { const img = e.target; if (img && img.tagName === 'IMG' && img.dataset.rueckfall && img.src !== BILD_LEER){ delete img.dataset.rueckfall; img.classList.remove('leer'); } }, true);
+document.addEventListener('load', (e) => { const img = e.target; if (img && img.tagName === 'IMG' && img.dataset.rueckfall && img.src !== BILD_LEER){ delete img.dataset.rueckfall; img.classList.remove('bildleer'); } }, true);
 function umschalten(){
   if (!audio.src) return;
   audio.paused ? audio.play() : audio.pause();
@@ -23352,7 +23364,7 @@ async function morgenAuswahlBauen(){
   gruppen[3][2] = (zg.verbunden ? esc(t('morgen.suno.verbunden', { datum: zgDatum }))
       : esc(zg.fehler || t('morgen.suno.nicht')))
     + ` <button class="knopf" id="sunozugangknopf">${esc(t(zg.verbunden ? 'morgen.suno.trennen' : 'morgen.suno.verbinden'))}</button>`;
-  el.innerHTML = gruppen.map(([g, titel, status]) => `<div><h4>${titel}</h4><div class="mstatus">${status}</div>`
+  el.innerHTML = gruppen.map(([g, titel, status]) => `<div data-g="${g}"><h4>${titel}</h4><div class="mstatus">${status}</div>`
     + MORGEN_KREUZE.filter(k => k.gruppe === g).map(k => {
       const an = !aus.has(k.schluessel);
       const ohneZugang = k.gruppe === 'suno' && !zg.verbunden;
