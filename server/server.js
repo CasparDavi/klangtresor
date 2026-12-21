@@ -711,6 +711,12 @@ const MORGEN_SCHRITTE = [
         && !fs.existsSync(path.join(WURZEL, 'library', 'songs', s.id, 'stems', 'piano.flac'))).length;
     } },
   { id: 'stems-toene', schluessel: 'stems', name: 'Tonart und Stimmumfang aus den Instrumentspuren', befehl: ['bin/toene.js', '--still'] },
+  /* SUNOS TONART UND TEMPO (bin/suno-analyse.js, 21.12.2026) - VOR dem Index, damit Sortieren und Filtern sie
+     gleich kennen. Braucht den eigenen Suno-Zugang (Morgenlauf-Fenster, „Mit Suno verbinden"); ohne ihn meldet
+     der Schritt das und tut nichts. Beim ersten Lauf ueber den ganzen Bestand rund zehn Minuten, danach nur
+     neue Titel. */
+  { id: 'suno-analyse', schluessel: 'sunoanalyse', name: 'Tonart und Tempo von Suno holen', befehl: ['bin/suno-analyse.js', '--still', '--bis-minuten', '15'],
+    obergrenzeMs: 20 * 60000 },
   { id: 'analyse-index', schluessel: 'analyse', name: 'Messwerte für Sortieren und Filtern zusammenfassen', befehl: ['bin/analyse-index.js'] },
   /* Klangprofil + Lautheitshistogramm je Song (fuer Tonstudio-Decke,
      Presets und die Kennlinien-Gebirge) - rechnet nur Fehlendes nach. */
@@ -4400,6 +4406,32 @@ const EXPORT_LAUF = path.join(WURZEL, 'library', 'export-lauf.json');
     const l = listeLesen(ABGELEGT);
     return jsonAntwort(res, { titel: Object.entries(l).map(([id, e]) => ({ id, ...e }))
       .sort((x, y) => String(y.abgelegt).localeCompare(String(x.abgelegt))) });
+  }
+  /* SUNOS ANALYSE: EIGENER LESENDER ZUGANG (bin/suno-zugang.js, Caspar_D 21.12.2026, Weg „B“). Der Server
+     verbindet und trennt nur; erneuert wird ausschliesslich in bin/suno-analyse.js, weil der Schluessel rotiert. */
+  if (p === '/api/suno-zugang' && req.method === 'GET') return jsonAntwort(res, require('../bin/suno-zugang.js').stand());
+  if (p === '/api/suno-zugang/start' && req.method === 'POST') {
+    const rueck = 'http://' + (req.headers.host || ('127.0.0.1:' + PORT)) + '/api/suno-zugang/rueck';
+    require('../bin/suno-zugang.js').starten(rueck)
+      .then(adresse => jsonAntwort(res, { ok: true, adresse }))
+      .catch(e => jsonAntwort(res, { ok: false, grund: e.message }, 502));
+    return;
+  }
+  if (p === '/api/suno-zugang/rueck' && req.method === 'GET') {
+    const q = new URL(req.url, 'http://x').searchParams;
+    const seite = (titel, text) => { res.writeHead(200, { 'content-type': 'text/html; charset=utf-8' });
+      res.end('<!doctype html><meta charset="utf-8"><title>KlangTresor</title><body style="background:#111;color:#ddd;font:16px system-ui;padding:40px">'
+        + '<h2 style="font-weight:500">' + titel + '</h2><p>' + text + '</p></body>'); };
+    if (q.get('error')) return seite('Nicht verbunden', 'Suno meldet: ' + String(q.get('error')).replace(/[<>&]/g, '') + '. Du kannst dieses Fenster schließen.');
+    require('../bin/suno-zugang.js').rueckruf(q.get('code') || '', q.get('state') || '')
+      .then(r => r.ok ? seite('Mit Suno verbunden', 'Der KlangTresor darf jetzt Sunos Analyse deiner Lieder lesen. Du kannst dieses Fenster schließen.')
+                      : seite('Nicht verbunden', r.grund))
+      .catch(e => seite('Nicht verbunden', String(e.message).replace(/[<>&]/g, '')));
+    return;
+  }
+  if (p === '/api/suno-zugang/trennen' && req.method === 'POST') {
+    require('../bin/suno-zugang.js').trennen().then(() => jsonAntwort(res, { ok: true })).catch(e => jsonAntwort(res, { ok: false, grund: e.message }, 500));
+    return;
   }
   if (p.startsWith('/api/ablegen/') && req.method === 'POST') {
     const id = p.slice('/api/ablegen/'.length);

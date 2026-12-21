@@ -48,6 +48,12 @@
   "kurzergebnis_muster": "✓ 7 Titel bestimmt"
  },
  {
+  "schluessel": "sunoanalyse",
+  "name": "Tonart und Tempo von Suno holen",
+  "was": "Fragt für jeden eigenen Titel ohne Eintrag Sunos eigene Analyse ab: Tonart, Tempo und Taktart. Suno rechnet sie beim ersten Abruf, höchstens fünf Titel zugleich; das kostet keine Credits. Braucht den Suno-Zugang aus diesem Fenster („Mit Suno verbinden“), der nur lesen darf. Ohne ihn wird der Schritt übersprungen.",
+  "kurzergebnis_muster": "✓ 7 Titel mit Tonart"
+ },
+ {
   "schluessel": "analyse",
   "name": "Messwerte für Sortieren und Filtern zusammenfassen",
   "was": "Fasst aus den Messdaten aller Titel die Kennwerte zusammen — Lautheit, Dynamik, Spitzenpegel, Stereobreite und Dauer, dazu die Tonart aus der eigenen Tonartbestimmung — jedes Mal für den ganzen Bestand neu. Damit lässt sich die Übersicht mit den Werken nach diesen Werten sortieren und filtern, ohne dass die großen Messdateien gelesen werden müssen.",

@@ -983,7 +983,8 @@ function kernPaare(PROGRAMM) {
     const ordner = path.join(LIB, rel);
     let e = []; try { e = fs.readdirSync(ordner, { withFileTypes: true }); } catch (x) { return; }
     for (const x of e) {
-      if (x.name.startsWith('.') || x.name === 'export-lauf.json' || x.name === 'export-stand.json' || x.name.endsWith('.tmp')) continue;
+      /* suno-zugang.json traegt den Schluessel zu Sunos Konto (bin/suno-zugang.js) - der gehoert nie auf einen Stick. */
+      if (x.name.startsWith('.') || x.name === 'export-lauf.json' || x.name === 'export-stand.json' || x.name === 'suno-zugang.json' || x.name.endsWith('.tmp')) continue;
       const r = rel ? path.join(rel, x.name) : x.name;
       if (x.isDirectory()) { if (!rel && KERN_AUSSEN.has(x.name)) continue; if (r === path.join('kondensate', 'arbeit')) continue; gehe(r); }
       else if (x.isFile()) paare.push({ von: path.join(LIB, r), nach: path.join(PROGRAMM, 'library', r) });
@@ -1304,7 +1305,7 @@ function zaehlen(ordner, ohne) {
        suchen - der Aufräumlauf gilt nur dem Kern. */
     '--exclude', '/songs/', '--exclude', '/analyse/', '--exclude', '/liker/',
     '--exclude', '/roh/', '--exclude', '/backup/', '--exclude', '/node-portabel/', '--exclude', '/suno-wege/',
-    '--exclude', '/kondensate/arbeit/', '--exclude', '/export-lauf.json',
+    '--exclude', '/kondensate/arbeit/', '--exclude', '/export-lauf.json', '--exclude', '/suno-zugang.json',
     /* KI-Modelle (ONNX, 564 MB) rechnen Musikstil und Klangraum - das
        eingefrorene Archiv rechnet nichts, es spielt (Caspar_D, 09.09.2026). */
     '--exclude', '/modelle/',

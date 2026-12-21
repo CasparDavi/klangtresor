@@ -132,6 +132,25 @@ try { dateien = fs.readdirSync(ANALYSE).filter(f => /^[0-9a-f-]{36}\.bin$/.test(
 catch (e) { console.error('Keine Ablage unter library/analyse/'); process.exit(1); }
 
 const TON = tonarten();
+/* SUNOS TONART VORN (Caspar_D, 21.12.2026, „1b“: beide zeigen, Sunos vorn, unsere klein dahinter). Sie kommt aus
+   bin/suno-analyse.js („G minor", „Eb major") und wird in die Hausschreibung gebracht: Kreuz statt b, H statt B -
+   wie TONREIHE in der Oberflaeche. Messung 21.12.2026 an den 10 neuesten Titeln: Grundton aus dem Bass 6-mal gleich,
+   dreimal eine Quinte darueber; Basic Pitch auf dem Gesang gab Suno bei den strittigen dreimal recht. Darum gilt
+   Sunos Angabe als die Tonart (quelle 'suno'), und die eigene Messung reist als tonartEigen mit. Suno nennt kein
+   Mass der Sicherheit; 'sicher' bleibt dort leer und wird nicht erfunden. Das Tempo bleibt vorerst in
+   suno-analyse.json (Caspar_D: „2a"). */
+const HAUS = { C:'C', 'C#':'C#', Db:'C#', D:'D', 'D#':'D#', Eb:'D#', E:'E', F:'F', 'F#':'F#', Gb:'F#', G:'G', 'G#':'G#', Ab:'G#', A:'A', 'A#':'A#', Bb:'A#', B:'H' };
+const SUNO_TON = (() => {
+  try {
+    const d = JSON.parse(fs.readFileSync(path.join(WURZEL, 'library', 'suno-analyse.json'), 'utf8'));
+    const r = {};
+    for (const [id, e] of Object.entries(d.songs || {})) {
+      const m = e && typeof e.key === 'string' && e.key.match(/^([A-G][#b]?)\s+(major|minor)$/i);
+      if (m && HAUS[m[1]]) r[id] = { grund: HAUS[m[1]], art: /^min/i.test(m[2]) ? 'Moll' : 'Dur', quelle: 'suno' };
+    }
+    return r;
+  } catch (e) { return {}; }
+})();
 
 const index = {};
 let gut = 0, schief = 0;
@@ -141,7 +160,8 @@ for (const f of dateien) {
     const k = kopfLesen(path.join(ANALYSE, f));
     if (!k) { schief++; continue; }
     index[id] = ohneTote(skalare(k));
-    if (TON[id]) index[id].tonart = TON[id];
+    if (SUNO_TON[id]) { index[id].tonart = SUNO_TON[id]; if (TON[id]) index[id].tonartEigen = TON[id]; }
+    else if (TON[id]) index[id].tonart = TON[id];
     gut++;
   } catch (e) { schief++; }
 }

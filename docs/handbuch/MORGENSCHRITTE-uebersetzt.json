@@ -238,5 +238,15 @@
    "name": "Тональность и диапазон голоса по инструментальным дорожкам",
    "was": "Для каждой песни с инструментальными дорожками, у которой ещё нет записи, определяет по вокальной дорожке самую низкую и самую высокую ноту, а по остальным дорожкам — тональность. Так обзор можно сортировать и фильтровать по тональности и диапазону голоса."
   }
+ },
+ "suno-analyse": {
+  "en": {
+   "name": "Fetch key and tempo from Suno",
+   "was": "Asks Suno's own analysis for every own song without an entry: key, tempo and time signature. Suno computes it on the first request, at most five songs at a time; it costs no credits. Needs the Suno access from this window (“Connect with Suno”), which can only read. Without it the step is skipped."
+  },
+  "ru": {
+   "name": "Получить тональность и темп от Suno",
+   "was": "Запрашивает собственный анализ Suno для каждой своей песни без записи: тональность, темп и размер. Suno вычисляет его при первом запросе, не более пяти песен одновременно; кредиты не расходуются. Нужен доступ к Suno из этого окна («Подключить Suno»), который может только читать. Без него шаг пропускается."
+  }
  }
 }

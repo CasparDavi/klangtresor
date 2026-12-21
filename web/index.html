@@ -12334,6 +12334,10 @@ function karteSteckbrief(s, p){
      ein Fragezeichen: lieber zugeben, dass man nicht sicher ist. */
   const tonart = a.tonart && a.tonart.grund
     ? a.tonart.grund + (a.tonart.art ? ' ' + a.tonart.art : '') + ((a.tonart.sicher ?? 1) < 0.5 ? ' ?' : '')
+      /* Sunos Tonart vorn, die eigene Messung klein dahinter, wenn sie abweicht (Caspar_D, 21.12.2026: 1b) */
+      + (a.tonart.quelle === 'suno' ? ' <small title="' + esc(t('steck.tonart.suno')) + '">Suno</small>' : '')
+      + (a.tonartEigen && (a.tonartEigen.grund !== a.tonart.grund || (a.tonartEigen.art && a.tonartEigen.art !== a.tonart.art))
+          ? ' <small title="' + esc(t('steck.tonart.eigen')) + '">(' + a.tonartEigen.grund + (a.tonartEigen.art ? ' ' + a.tonartEigen.art : '') + ')</small>' : '')
     : null;
   const mess = [a.bpm && `${Math.round(a.bpm)} BPM`, tonart, a.lufs != null && `${dezimal(a.lufs)} LUFS`,
     a.stimme && a.stimme !== 'gemischt' ? a.stimme : null].filter(Boolean).join(' · ');
@@ -23318,6 +23322,10 @@ const MORGEN_KREUZE = [
     get text(){ return t('morgen.kreuz.whisper.text'); } },
   { gruppe: 'lokal',  schluessel: 'musikstil',  get name(){ return t('morgen.kreuz.musikstil'); },
     get text(){ return t('morgen.kreuz.musikstil.text'); } },
+  /* SUNOS TONART UND TEMPO (21.12.2026): eigene Gruppe, weil eigener Zugang - weder Lesezeichen noch oeffentlich.
+     Ohne Verbindung grau mit Grund (Hausregel: was nicht gilt, wird grau, nicht versteckt). */
+  { gruppe: 'suno',   schluessel: 'sunoanalyse', get name(){ return t('morgen.kreuz.sunoanalyse'); },
+    get text(){ return t('morgen.kreuz.sunoanalyse.text'); } },
   /* Kein Archiv-Export hier. Der stand seit dem Plan vom August als
      Platzhalter "Bald:" in dieser Liste; Caspar_D, 09.09.2026: "nicht
      besonders sinnvoll, das in die Morgenroutine zu nehmen, die
@@ -23342,13 +23350,35 @@ async function morgenAuswahlBauen(){
     ['login',  t('morgen.gruppe.login'), ernteText + t('morgen.gruppe.login.zusatz')],
     ['public', t('morgen.gruppe.public'), t('morgen.gruppe.public.was')],
     ['lokal',  t('morgen.gruppe.lokal'), t('morgen.gruppe.lokal.was')],
+    ['suno',   t('morgen.gruppe.suno'), ''],
   ];
+  /* Der Stand des eigenen Suno-Zugangs (bin/suno-zugang.js): verbunden seit …, nicht verbunden, oder beendet. */
+  let zg = { verbunden: false };
+  try { zg = await (await fetch('/api/suno-zugang', { cache: 'no-store' })).json(); } catch (e) {}
+  const zgDatum = zg.verbundenAm ? new Date(zg.verbundenAm).toLocaleDateString(localeTag()) : '';
+  gruppen[3][2] = (zg.verbunden ? esc(t('morgen.suno.verbunden', { datum: zgDatum }))
+      : esc(zg.fehler || t('morgen.suno.nicht')))
+    + ` <button class="knopf" id="sunozugangknopf">${esc(t(zg.verbunden ? 'morgen.suno.trennen' : 'morgen.suno.verbinden'))}</button>`;
   el.innerHTML = gruppen.map(([g, titel, status]) => `<div><h4>${titel}</h4><div class="mstatus">${status}</div>`
     + MORGEN_KREUZE.filter(k => k.gruppe === g).map(k => {
       const an = !aus.has(k.schluessel);
-      const art = k.pflicht ? 'pflicht' : k.bald ? 'bald' : '';
+      const ohneZugang = k.gruppe === 'suno' && !zg.verbunden;
+      const art = k.pflicht ? 'pflicht' : (k.bald || ohneZugang) ? 'bald' : '';
       return `<div class="mkreuz ${art}" data-k="${k.schluessel}"><span class="pille ${an && !k.bald ? 'an' : ''}"></span><span><b>${k.name}</b> <small>${k.text}</small></span></div>`;
     }).join('') + '</div>').join('');
+  const zk = $('sunozugangknopf');
+  if (zk) zk.onclick = async (ev) => {
+    ev.stopPropagation(); zk.disabled = true;
+    try {
+      if (zg.verbunden){ await fetch('/api/suno-zugang/trennen', { method: 'POST' }); morgenAuswahlBauen(); return; }
+      const r = await (await fetch('/api/suno-zugang/start', { method: 'POST' })).json();
+      if (!r.ok) throw new Error(r.grund || '');
+      /* Sunos Zustimmungsseite in einem eigenen Fenster; kommt der Mensch hierher zurueck, wird der Stand neu gelesen. */
+      window.open(r.adresse, '_blank');
+      addEventListener('focus', () => morgenAuswahlBauen(), { once: true });
+    } catch (e){ zk.textContent = t('morgen.suno.schief', { fehler: e.message }); }
+    finally { zk.disabled = false; }
+  };
   el.querySelectorAll('.mkreuz').forEach(z => {
     if (z.classList.contains('pflicht') || z.classList.contains('bald')) return;
     z.onclick = () => {
