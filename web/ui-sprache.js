@@ -693,7 +693,7 @@
     ['morgen.kreuz.analyse.text', 'BPM, Tonart, Lautheit, Bandprofil, Histogramm, Suchindex.', 'BPM, key, loudness, band profile, histogram, search index.'],
     ['morgen.kreuz.sunoanalyse', 'Tonart, Tempo und Klang von Suno', 'Key, tempo and sound from Suno'],
     ['morgen.kreuz.sunoanalyse.text', 'Sunos eigene Analyse für neue Titel, kostenlos, und daraus Sunos Klangraum. Braucht den Suno-Zugang oben.', 'Suno\'s own analysis for new songs, free of charge, and Suno\'s sound space from it. Needs the Suno access above.'],
-    ['morgen.gruppe.suno', 'Mit eigenem Suno-Zugang — nur lesen', 'With your own Suno access — read only'],
+    ['morgen.gruppe.suno', 'Mit Suno-Zugang über die API — nur lesen', 'With Suno access via the API — read only'],
     ['morgen.suno.verbunden', 'Verbunden seit {datum}.', 'Connected since {datum}.'],
     ['morgen.suno.nicht', 'Nicht verbunden. Suno fragt dich einmal, ob der KlangTresor deine Bibliothek lesen darf.', 'Not connected. Suno asks you once whether KlangTresor may read your library.'],
     ['morgen.suno.verbinden', 'Mit Suno verbinden', 'Connect with Suno'],
@@ -709,12 +709,12 @@
     ['morgen.kreuz.whisper.text', 'Nur neue Titel mit Text, danach Lyrik-Abgleich. Etwa 3 Minuten je Titel; der Rechner bleibt dabei wach.', 'New titles with lyrics only, then lyric alignment. About 3 minutes per title; the Mac stays awake.'],
     ['morgen.kreuz.musikstil', 'Musikstil und Musik-Karte', 'Music style and music map'],
     ['morgen.kreuz.musikstil.text', 'Klang-Embedding, Stil, Genre, Stimmung und Instrumente je neuem Titel (KI lokal, etwa 8 Sekunden je Titel); danach den Klangraum neu zeichnen.', 'Audio embedding, style, genre, mood and instruments per new title (AI locally, about 8 seconds each); then redraw the Sound Space.'],
-    ['morgen.gruppe.login', 'Mit Login — über das Lesezeichen', 'With login — via the bookmark'],
+    ['morgen.gruppe.login', 'Mit Suno-Login über das Lesezeichen', 'With Suno login via the bookmark'],
     ['morgen.gruppe.public', 'Öffentlich von Suno', 'Public from Suno'],
     /* „dein Mac" stand fest im deutschen Text - auch auf Windows und Linux las
        das jeder so (19.11.2026). Das Englische sagte es laengst neutral, das
        Russische auch. Hausregel: nichts darf luegen. */
-    ['morgen.gruppe.lokal', 'Lokal — nur dein Rechner', 'Local — your machine only'],
+    ['morgen.gruppe.lokal', 'Berechnungen und Analysen hier', 'Calculations and analyses here'],
     ['morgen.ernte.keine', 'Keine Ernte vorhanden — in Suno das Lesezeichen drücken.', 'No harvest yet — press the bookmark on Suno.'],
     ['morgen.ernte.frisch', 'Ernte von vor {n} Minuten — frisch.', 'Harvest from {n} minutes ago — fresh.'],
     ['morgen.ernte.alt_h', 'Letzte Ernte vor {n} Stunden — für Neues das Lesezeichen drücken.', 'Last harvest {n} hours ago — press the bookmark for anything new.'],
