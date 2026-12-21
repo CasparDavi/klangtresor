@@ -667,6 +667,17 @@ Länge. Das Muster nimmt nichts an. Wer das Verfahren baut, gibt eine Liste aus,
 
 ## Mittel
 
+### Tongeschlecht mit Basic Pitch ergänzen (Hinweis der KlangFeder, 21.12.2026)
+
+Anlass: Arnos Browser-Werkzeug (Discord, TrYa) wandelt Audio mit Spotifys **Basic Pitch** in MIDI. Idee: Wo der Bass
+keine Terz spielt (Powerchords), zeigt `bin/toene.js` heute nur den Grundton. Basic Pitch auf dem Gesangs- und
+other-Stem gäbe Noten, daraus ein Tonvorrat über das Lied (gewichtet nach Länge und Lage auf Sunos Schlägen) und damit
+Dur/Moll. Ergänzt das Tongeschlecht, ersetzt den Grundton aus dem Bass nicht. Grenze: Vibrato zerstückelt Gesangsnoten.
+Lizenz Apache 2.0 (spotify/basic-pitch, basic-pitch-ts), Vermerk mitliefern; Modell gibt es als ONNX, onnxruntime-node
+ist schon da. **Vor jedem Bau zuerst messen** (Stichprobe, 10 neueste Titel): Wie oft stimmt `toene.js` mit Sunos
+eigener Tonartangabe überein, und wie oft steht nur ein Grundton? Erst die Lücke, dann das Werkzeug.
+Noch nicht eingestuft — Entscheidung bei Caspar_D.
+
 ### Dritte Stufe der Farbwahl
 Bei den **21 Covern mit nur einem Ton** entsteht die Palette derzeit aus
 diesem einen Ton. Besser wäre, sie aus dessen **Helligkeits- und
