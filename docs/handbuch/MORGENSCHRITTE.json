@@ -25,9 +25,15 @@
  },
  {
   "schluessel": "medien",
-  "name": "Medien laden (MP3, Titelbilder, Bewegtbilder), Tiefenkarten rechnen und Gesichter suchen",
-  "was": "Holt für alle Titel im Katalog fehlende Audio- und Visual-Daten: Titelbild, das Bewegtbild, dazu dein Profilbild und die Albumbilder. MP3 steht mit auf der Liste, kommt aber seit dem 03.09.2026 nicht mehr, weil Suno die Adressen sperrt. Danach entsteht für jeden Titel ohne Kachel das Bild für die Übersicht mit den Werken, und aus jedem Titelbild, das noch keine Farben hat, werden die Farben für die Nutzeroberfläche von KlangTresor gezogen und in den Katalog geschrieben. Zuletzt bekommt jedes neue Titelbild seine Tiefenkarte (für die räumlichen Effekte), und in Titelbildern und Avataren werden Gesichter und Schrift gesucht, damit Schaum und Plakat die Bilder richtig in ihre Zelle rücken.",
-  "kurzergebnis_muster": "→ <n> Titelbilder, <n> Bewegtbilder, <n> Albumbilder geladen; <n> Kacheln neu, Farben für <n> Titel gezogen. MP3: gesperrt. | → Alle Titel haben schon Titelbild und Bewegtbild, nichts zu tun. MP3: gesperrt."
+  "name": "Medien laden (MP3, Titelbilder, Bewegtbilder, Avatare)",
+  "was": "Holt für alle Titel im Katalog fehlende Audio- und Bilddaten: Titelbild, Bewegtbild, dazu dein Profilbild, die Albumbilder und die Avatare der Leute, die auf deine Titel reagiert haben. MP3 steht mit auf der Liste, kommt aber seit dem 03.09.2026 nicht mehr, weil Suno die Adressen sperrt. Was aus den Bildern ermittelt wird, macht der nächste Schritt „Bildmerkmale ermitteln“.",
+  "kurzergebnis_muster": "→ <n> Titelbilder, <n> Bewegtbilder, <n> Albumbilder geladen. MP3: gesperrt. | → Alle Titel haben schon Titelbild und Bewegtbild, nichts zu tun. MP3: gesperrt."
+ },
+ {
+  "schluessel": "bild",
+  "name": "Bildmerkmale ermitteln — Kacheln, Tiefenkarten, Gesichter, Schrift, Farben",
+  "was": "Rechnet auf diesem Rechner, was aus den Bildern folgt: Für jeden Titel ohne Kachel entsteht das Bild für die Übersicht mit den Werken; jedes neue Titelbild bekommt seine Tiefenkarte für die räumlichen Effekte (Modell Depth Anything V2); in Titelbildern und Avataren werden Gesichter (SCRFD-500M) und Schrift (PP-OCRv3) gesucht, damit Schaum und Plakat die Bilder richtig in ihre Zelle rücken; aus jedem Titelbild ohne Farben werden die Farben für die Oberfläche gezogen. Ein fehlendes Modell hält die übrigen Teile nicht auf.",
+  "kurzergebnis_muster": "→ <n> Kacheln, <n> Tiefenkarten, <n> Bilder auf Gesichter und Schrift durchsucht, Farben für <n> Titel. | → nichts zu tun."
  },
  {
   "schluessel": "analyse",
@@ -96,13 +102,13 @@
   "kurzergebnis_muster": "→ <n> Titel neu vermessen (<n> min), <n> insgesamt<, <n> schief>. | → Alle Titel sind schon vermessen, nichts zu tun. | → Modelldateien fehlen im Archiv, Schritt übersprungen."
  },
  {
-  "schluessel": "musikstil",
+  "schluessel": "klangraum",
   "name": "Klangraum neu zeichnen",
   "was": "Zeichnet den Klangraum jedes Mal ganz neu, aus den Klang-Fingerabdrücken aller vermessenen Titel: Gruppen ähnlich klingender Titel mit Namen in Klartext, die Lage jedes Titels auf der Karte und seine acht nächsten Nachbarn. Dazu je Gruppe die Messwerte im Mittel und das Klangprofil für die Startwerte im Tonstudio.",
   "kurzergebnis_muster": "→ Klangraum mit <n> Titeln in <n> Gruppen neu gezeichnet."
  },
  {
-  "schluessel": "sunoanalyse",
+  "schluessel": "klangraum",
   "name": "Sunos Klang-Raum neu zeichnen",
   "was": "Zeichnet Sunos Klang-Raum neu, aus Sunos eigenen Klang-Etiketten jedes Titels: Genre, Stimmung, Instrumente und Gesangsart, jeweils mit Wahrscheinlichkeit. Gruppen ähnlich klingender Titel mit Namen, die Lage jedes Titels und seine acht nächsten Nachbarn – wie im Klangraum, nur aus Sunos Ohren. Braucht die Etiketten aus „Tonart und Tempo von Suno holen“; ohne sie wird der Schritt übersprungen.",
   "kurzergebnis_muster": "→ Sunos Klang-Raum mit <n> Titeln in <n> Gruppen neu gezeichnet. | – nichts zu tun, noch keine Etiketten von Suno."

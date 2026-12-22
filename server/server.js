@@ -666,6 +666,10 @@ function morgenUebersetzt(a, spr) {
 const WHISPER_MINUTEN_JE_MORGEN = 30;
 /* Wie lange die Instrumentspuren je Morgenlauf rechnen duerfen, in Minuten - siehe den Schritt stems-trennen. */
 const STEMS_MINUTEN_JE_MORGEN = 30;
+/* DIE KLANGRAEUME ZEICHNET DER LAUF IMMER (Caspar_D, 22.12.2026, Entwurf des Morgenfensters): Zeichnen ist eine
+   Rechnung auf diesem Rechner, kein Holen und kein Ermitteln. Beide Schritte tragen darum den Schluessel 'klangraum',
+   fuer den es keinen Haken gibt; ohne neue Daten melden sie „nichts zu tun“. Vorher hingen sie an „Musikstil“ und an
+   der Suno-API - wer dort abwaehlte, bekam einen veralteten Raum. */
 const MORGEN_SCHRITTE = [
   /* ZUERST DIE VERBINDUNGEN. Caspar_D, 29.08.2026: "Es darf nicht
      passieren, dass unbemerkt Links sterben und still Daten deswegen
@@ -689,7 +693,13 @@ const MORGEN_SCHRITTE = [
   /* Die Kette dahinter: laden.js, kacheln.js, tiefenkarten.js, farben.js. Die Tiefenkarte
      steht HINTER den Kacheln, weil sie zu titelbild.jpg gehoert - dem Cover ohne Rand, das
      dort erst entsteht (14.09.2026). */
-  { id: 'medien-laden', schluessel: 'medien', name: 'Medien laden (MP3, Titelbilder, Bewegtbilder), Tiefenkarten rechnen und Gesichter suchen', befehl: ['bin/wiederherstellen.js', '--nur-medien'] },
+  /* Neue Kennung (22.12.2026): die gemerkte Dauer von 'medien-laden' enthielt die Bildrechnung und gilt nicht mehr. */
+  { id: 'medien-holen', schluessel: 'medien', name: 'Medien laden (MP3, Titelbilder, Bewegtbilder, Avatare)', befehl: ['bin/wiederherstellen.js', '--nur-medien', '--teil', 'laden'] },
+  /* BILDMERKMALE ALS EIGENER SCHRITT (Caspar_D, 22.12.2026: „Tiefenkarten gehoeren zur Datenanalyse und nicht zum
+     Holen“). Bis heute rechnete „Medien laden“ Kacheln, Tiefenkarten, Gesichter und Farben mit. Jetzt holt jener
+     Schritt nur, und dieser rechnet auf diesem Rechner - mit eigenem Haken. Steht direkt dahinter, weil er die eben
+     geholten Bilder und Avatare braucht. */
+  { id: 'bildmerkmale', schluessel: 'bild', name: 'Bildmerkmale ermitteln — Kacheln, Tiefenkarten, Gesichter, Schrift, Farben', befehl: ['bin/wiederherstellen.js', '--nur-medien', '--teil', 'bild'] },
   { id: 'analyse-rechnen', schluessel: 'analyse', name: 'Klanganalyse für neue Titel rechnen', befehl: ['bin/vorrechnen.js'],
     einheiten: () => {
       const k = katalogHolen(); if (!k) return 0;
@@ -784,10 +794,10 @@ const MORGEN_SCHRITTE = [
     } },
   /* Die Karte ist in Sekunden gerechnet - immer, wenn der Musikstil
      lief, damit neue Songs ihren Platz am Himmel bekommen. */
-  { id: 'musikstil-klangraum', schluessel: 'musikstil', name: 'Klangraum neu zeichnen', befehl: ['bin/karte.js'] },
+  { id: 'musikstil-klangraum', schluessel: 'klangraum', name: 'Klangraum neu zeichnen', befehl: ['bin/karte.js'] },
   /* SUNOS KLANG-RAUM (21.12.2026) aus Sunos Etiketten - haengt am Suno-Kreuz, nicht am Musikstil: er braucht nur, was
      „Tonart und Tempo von Suno“ geholt hat, und ist in Sekunden gerechnet. Ohne Etiketten sagt der Schritt es und endet. */
-  { id: 'suno-klangraum', schluessel: 'sunoanalyse', name: 'Sunos Klang-Raum neu zeichnen', befehl: ['bin/karte.js', '--raum', 'suno'] },
+  { id: 'suno-klangraum', schluessel: 'klangraum', name: 'Sunos Klang-Raum neu zeichnen', befehl: ['bin/karte.js', '--raum', 'suno'] },
   /* DER GESCHICHTEN-RAUM, falls er offen ist. Vier Schritte: Vektoren
      fuer neue Texte, Wortvektoren fuer die Ortsbegriffe, die Karte, die
      Text-Achsen. bin/karte.js zeichnet den Raum nur, wenn
@@ -1712,7 +1722,7 @@ function bilderVorbereiten(art) {
   /* die Federsperre nur fuer Feder- und Bildnislauf - gesichter.js und avatare.js beruehren die Federdateien nicht */
   const sperren = [path.join(WURZEL, 'library', 'avatare.lauf'), path.join(WURZEL, 'library', 'gesichter.lauf')];
   const federSperre = path.join(WURZEL, 'library', 'feder.lauf');
-  const fremd = () => (morgen.laeuft && morgen.folge && morgen.folge[morgen.schritt] && morgen.folge[morgen.schritt].id === 'medien-laden')
+  const fremd = () => (morgen.laeuft && morgen.folge && morgen.folge[morgen.schritt] && ['medien-holen', 'bildmerkmale'].includes(morgen.folge[morgen.schritt].id))
     || sperren.some(d => sperreLebt(d)) || ((art === 'feder' || art === 'bildnis') && sperreLebt(federSperre, 15 * 60000));
   const ende = () => {
     let st = null; try { st = require('../bin/gesichter.js').stand(); } catch (e) {}
@@ -2706,6 +2716,19 @@ const server = http.createServer({ requestTimeout: 0 }, (req, res) => {
   }
   /* Wie frisch ist die juengste Lesezeichen-Ernte? Fuer den Kopf der
      Gruppe „mit Login" in der Auswahlliste. */
+  /* DIE DAUERN DES LETZTEN LAUFS JE HAKEN (22.12.2026) - fuer die Angaben hinter den Namen im Morgenfenster. Summiert
+     ueber alle Schritte mit demselben Schluessel; ein Schluessel ohne gemessene Dauer fehlt und wird nicht erfunden. */
+  if (p === '/api/morgen/dauern') {
+    const d = dauernLesen(), r = {}, luecke = new Set();
+    for (const st of MORGEN_SCHRITTE) {
+      const ms = d[st.id];
+      if (typeof ms === 'number' && isFinite(ms)) r[st.schluessel] = (r[st.schluessel] || 0) + ms;
+      else luecke.add(st.schluessel);
+    }
+    /* Fehlt einem Haken die Messung eines seiner Schritte, waere die Summe zu klein - dann lieber keine Zahl. */
+    for (const k of luecke) delete r[k];
+    return jsonAntwort(res, r);
+  }
   if (p === '/api/morgen/ernte-stand') {
     /* jeGeliefert: war das Lesezeichen schon einmal da? Nachgesehen an Daten, die NUR mit Anmeldung zu haben
        sind (Caspar_D, 24.10.2026: „kann man nicht einfach schauen, ob typische Daten im Archiv liegen"):

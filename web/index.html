@@ -2919,23 +2919,37 @@ html.ohnevollbild #kopfvoll{display:none!important}
 #morgenkasten{width:min(640px,92vw);max-height:82vh;overflow:auto;
   background:#0d0d0f;border:1px solid #2a2a2e;border-radius:12px;padding:20px 22px;
   box-shadow:0 20px 70px rgba(0,0,0,.7)}
-/* EIN RASTER, DREI SPALTEN, ALLES HINTEREINANDER WEG (Caspar_D, 21.12.2026: "alles
-   dreispaltig, auch die Abschnittsueberschriften nur in einer Spalte"). Jede
-   Ueberschrift mit ihrem Erklaersatz ist eine Zelle wie jeder Punkt; die Gruppen
-   selbst geben ihre Kinder ans Raster weiter (display:contents). Vorher standen
-   die Gruppen als Spalten nebeneinander, und unter der kuerzesten blieb Leere. */
-#morgenauswahl{margin:16px 0 4px;display:grid;grid-template-columns:repeat(3,1fr);gap:14px 16px;align-items:start}
-#morgenauswahl > div, #morgenauswahl .mkreuze{display:contents}
-#morgenkasten #morgenauswahl h3{margin:0 0 5px}
-#morgenauswahl .mstatus{font-size:11px;color:var(--schwach);margin:0 0 8px;line-height:1.4}
-#morgenauswahl .mkreuz{display:flex;gap:8px;align-items:flex-start;margin:0 0 6px;cursor:pointer;font-size:11px;line-height:1.4}
-#morgenauswahl .mkreuz .pille{flex:0 0 auto;width:20px;height:20px;margin-top:-2px;padding:0;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:12px;line-height:1}
-#morgenauswahl .mkreuz .pille.an{border:2px solid var(--akzent);color:var(--text)}
-#morgenauswahl .mkreuz .pille.an::after{content:'✓'}
-#morgenauswahl .mkreuz.pflicht{opacity:.75;cursor:default}
-#morgenauswahl .mkreuz.bald{opacity:.4;cursor:default}
-#morgenauswahl .mkreuz b{font-size:12px;color:var(--text);font-weight:600}
-#morgenauswahl .mkreuz small{font-size:11px;color:var(--schwach)}
+/* DAS MORGENFENSTER NACH CASPAR_DS ENTWURF (22.12.2026, Mockup abgenommen: „ja, so gehts“).
+   Zwei Spalten mit festen Inhalten - links das Holen, rechts was dieser Rechner ermittelt, darunter „Immer“ -,
+   damit keine Gruppe mitten durchbricht. Das Verb steht in der Ueberschrift, darunter nur Gegenstaende. Ein Kreis
+   steht nur, wo man schalten kann; was immer laeuft, hat keinen. Nichts rechtsbuendig; die Dauer folgt dem Namen,
+   Zahl und Einheit untrennbar. Zeilen brechen mit haengendem Einzug: Folgezeilen beginnen unter dem Text, nicht
+   unter dem Kreis. */
+#morgenauswahl{margin:4px 0 4px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 22px;align-items:start}
+#morgenkasten #morgenauswahl h3:first-child{margin-top:16px}
+#morgenauswahl .mblock{margin:0 0 8px}
+#morgenauswahl .mzeile{display:flex;gap:7px;align-items:flex-start;font-size:12px;line-height:1.4;margin:0 0 2px}
+#morgenauswahl .mzeile > span:last-child{flex:1;min-width:0}
+#morgenauswahl .mzeile.unter{padding-left:20px}
+#morgenauswahl .mzeile[data-k]{cursor:pointer}
+#morgenauswahl .mzeile.pflicht, #morgenauswahl .mzeile.bald{cursor:default}
+#morgenauswahl .mzeile.bald > span:last-child{opacity:.45}
+#morgenauswahl .mzeile b{font-weight:600;color:var(--text)}
+#morgenauswahl .pille, #morgenauswahl .leer{flex:0 0 auto;width:13px;height:13px;margin-top:2px;padding:0;border-radius:50%;
+  display:flex;align-items:center;justify-content:center;font-size:9px;line-height:1}
+#morgenauswahl .leer{border:0;background:none}
+#morgenauswahl .pille.an{border:1.5px solid var(--akzent);color:var(--text)}
+#morgenauswahl .pille.an::after{content:'✓'}
+#morgenauswahl .mzeile.bald .pille{opacity:.45}
+#morgenauswahl .d{font-size:11px;color:var(--schwach)}
+#morgenauswahl .mpunkt{font-size:11px;color:#b8b8bd;padding-left:20px;line-height:1.45}
+#morgenauswahl .mgrau{font-size:11px;color:var(--schwach);padding-left:20px;line-height:1.4;margin:0 0 6px}
+#morgenauswahl .mzeile.unter + .mgrau{padding-left:40px}
+#morgenauswahl .mimmer{font-size:11px;color:#b8b8bd;line-height:1.5}
+#morgenauswahl .mimmer > span{white-space:nowrap}
+#morgenauswahl .mstern{font-size:11px;color:var(--schwach);margin-top:6px;line-height:1.4}
+#morgenauswahl .knopf{padding:0 8px;font-size:11px;border-radius:999px}
+#morgenauswahl .rwer{cursor:pointer;text-decoration:underline;text-underline-offset:2px}
 .morgenkopf{font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:#8a8a90;
   margin:0 0 14px;padding-bottom:8px;border-bottom:1px solid #ffffff12}
 .morgenmarke{color:#e31c79;font-weight:700}
@@ -3878,13 +3892,14 @@ h3 .infoknopf .ico{width:14px;height:14px}
 /* „suno.com/@" FEST VOR DEM FELD (19.11.2026), wie in der Einrichtung.
    Ein nacktes @ sagt nicht, WAS dort hingehoert; mit der Adresse davor
    sieht man es. Dieselbe Nutzerin gab dreimal ihren Anzeigenamen ein. */
-#morgenalias .eingabe{display:inline-flex;align-items:center;gap:0;margin-top:6px;
+#morgenalias .eingabe, #sysalias .eingabe{display:inline-flex;align-items:center;gap:0;margin-top:6px;
   background:var(--flaeche2);border:1px solid var(--rand);border-radius:6px;overflow:hidden}
-#morgenalias .eingabe .vor{font:12px ui-monospace,"SF Mono",Menlo,monospace;
+#morgenalias .eingabe .vor, #sysalias .eingabe .vor{font:12px ui-monospace,"SF Mono",Menlo,monospace;
   color:var(--schwach);padding:4px 2px 4px 8px;white-space:nowrap;user-select:none}
-#morgenalias .eingabe input{width:150px;background:transparent;border:0;color:var(--text);
+#morgenalias .eingabe input, #sysalias .eingabe input{width:150px;background:transparent;border:0;color:var(--text);
   padding:4px 8px 4px 0;font-size:12px;outline:none}
-#morgenalias .hinweis{display:block;margin-top:5px;font-size:11px;color:var(--schwach);max-width:460px;line-height:1.45}
+#sysalias{padding:4px 8px 2px;font-size:12px}
+#morgenalias .hinweis, #sysalias .hinweis{display:block;margin-top:5px;font-size:11px;color:var(--schwach);max-width:460px;line-height:1.45}
 </style>
 <link rel="stylesheet" href="/tbs.css?v=1.0.115">
 
@@ -18667,6 +18682,8 @@ async function profilSystemFuellen(){
     + (s.lokal && !s.container && !s.eingefroren ? zeile('offen', esc(t('system.beenden_text')),
         `<button type="button" class="pille" onclick="sysBeenden()">${esc(t('system.beenden'))}</button>`) : '')
     + `</div>`;
+  /* Das Suno-Konto (22.12.2026, aus dem Morgenfenster hierher): zeigt den Namen und bietet das Aendern an */
+  h += `<div class="block"><h3>${esc(t('system.suno_konto'))}</h3><div id="sysalias" class="sysalias"></div></div>`;
   h += `<div class="block"><h3>${esc(t('system.werkzeuge'))}</h3>`;
   for (const w of s.werkzeuge){
     const name = w.id === 'node' ? 'Node' : w.id === 'pakete' ? esc(w.anzahl ? t('system.w.pakete', { n: w.anzahl }) : t('system.w.pakete_kurz')) : w.id;
@@ -18702,6 +18719,7 @@ async function profilSystemFuellen(){
      Adressen der einzige Weg dorthin, und dann gehoeren sie an EINEN sichtbaren Ort und nicht in eine Lasche,
      die „System" heisst. Gezeichnet werden sie aus aussenWege() - dieselbe Liste wie dort. */
   el.innerHTML = h + `</div>`;
+  aliasZeigen($('sysalias'));
   /* Liegt eine neuere Version bereit, steht vor der Programmzeile ein oranger Pfeil - und am Rechner selbst
      (nicht im Container, dort wird das Image neu gebaut) der Knopf, der das Update einspielt */
   fassungNachsehen(el.querySelector('.sysfassung')).then(() => {
@@ -22796,23 +22814,31 @@ async function reaktPerson(handle, vonSong, istZurueck){
 /* Der Suno-Alias im Morgen-Dialog: zeigt, wessen Sammlung das ist,
    und richtet ihn beim ersten Mal ein - mit Bestaetigung aus dem
    oeffentlichen Profil („Das bin ich"). */
-async function aliasZeigen(){
-  const el = $('morgenalias'); if (!el) return;
+/* ZWEI ORTE (Caspar_D, 22.12.2026: „von wem denn sonst bitte, es gibt nur eine einzige Accountverknuepfung“ - und
+   „das gehoert ins System“). Im Morgenfenster erscheint nur noch die Einrichtungsfrage, solange kein Name gesetzt ist;
+   ist er gesetzt, bleibt die Zeile leer. Aendern geht im Reiter „System“ (ziel = #sysalias), mit dem Hinweis, was
+   eine Aenderung bewirkt: der naechste Morgenlauf holt die Titel des neuen Kontos dazu, die bisherigen bleiben, werden
+   aber nicht mehr aufgefrischt (bin/aufbereiten.js beginnt immer mit dem alten Bestand und loescht nichts). */
+async function aliasZeigen(ziel){
+  const el = ziel || $('morgenalias'); if (!el) return;
+  const imSystem = el.id === 'sysalias';
   const esc = (t) => String(t == null ? '' : t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
   let k = {}; try { k = await (await fetch('/api/konfig', { cache: 'no-store' })).json(); } catch (e) {}
   if (k.handle && !el.dataset.bearbeiten){
-    el.innerHTML = window.t('profil.alias.sammlung', { wer: `<b style="color:var(--text)">@${esc(k.handle)}</b>` }) + ` · <a href="#" id="aliasaendern" style="color:var(--schwach)">${window.t('profil.alias.aendern')}</a>`;
-    $('aliasaendern').onclick = (e) => { e.preventDefault(); el.dataset.bearbeiten = '1'; aliasZeigen(); };
+    if (!imSystem){ el.innerHTML = ''; el.style.display = 'none'; return; }
+    el.innerHTML = `<b style="color:var(--text)">@${esc(k.handle)}</b> <button type="button" class="pille" id="aliasaendern">${esc(window.t('profil.alias.konto_aendern'))}</button>`;
+    $('aliasaendern').onclick = (e) => { e.preventDefault(); el.dataset.bearbeiten = '1'; aliasZeigen(el); };
     return;
   }
+  el.style.display = '';
   const vor = k.handle || k.vorschlag || '';
   el.innerHTML = `<b style="color:var(--text)">${window.t('profil.alias.frage')}</b> ${window.t('profil.alias.erkl')}<br>
     <span style="display:inline-flex;gap:8px;align-items:center;margin-top:6px">
       <span class="eingabe"><span class="vor">suno.com/@</span><input id="aliasfeld" value="${esc(vor)}" spellcheck="false"></span>
     <button class="pille" id="aliaspruefen">${window.t('profil.alias.pruefen')}</button>${k.handle ? ' <button class="pille" id="aliasabbruch">' + window.t('profil.alias.abbrechen') + '</button>' : ''}</span>
-    <span class="hinweis">${window.t('profil.alias.hinweis')}</span>
+    <span class="hinweis">${window.t('profil.alias.hinweis')}</span>${k.handle ? `<span class="hinweis">${esc(window.t('profil.alias.warnung'))}</span>` : ''}
     <div id="aliasbefund" style="margin-top:6px"></div>`;
-  if ($('aliasabbruch')) $('aliasabbruch').onclick = () => { delete el.dataset.bearbeiten; aliasZeigen(); };
+  if ($('aliasabbruch')) $('aliasabbruch').onclick = () => { delete el.dataset.bearbeiten; aliasZeigen(el); };
   const pruefen = async () => {
     const h = $('aliasfeld').value.trim().replace(/^@/, '');
     if (!h) return;
@@ -22866,7 +22892,7 @@ async function aliasZeigen(){
         $('aliasbefund').appendChild(m);
         return;
       }
-      delete el.dataset.bearbeiten; aliasZeigen();
+      delete el.dataset.bearbeiten; aliasZeigen(el);
     };
   };
   $('aliaspruefen').onclick = pruefen;
@@ -22893,6 +22919,7 @@ async function morgenAuf(frisch){
   $('morgentext').style.display = '';
   $('morgentext').textContent = t('morgen.frage_suno');
   $('morgenkasten').querySelector('h2').textContent = t('morgen.frage');
+  $('morgenkasten').querySelector('h2').style.display = '';
   $('morgenknopf').classList.add('laeuft');
   /* ERST DER NAME, DANN DIE FRAGE (18.11.2026). Hier ging die Sammlung sofort los - auch wenn
      gar kein Suno-Name gesetzt war. Der Server startete bin/sammeln.js, das niemanden kennt,
@@ -23068,7 +23095,7 @@ async function morgenSchauen(nachSammeln){
   } else {
     const rot = lauf ? s.schritte.filter(a => a.status === 'fehler').length : 0;
     const h2 = $('morgenkasten').querySelector('h2');
-    h2.removeAttribute('data-i18n');
+    h2.removeAttribute('data-i18n'); h2.style.display = '';
     h2.textContent = s.fehler ? t('morgen.abgebrochen')
       : rot ? t('morgen.durch_fehler', { n: rot })
       : t('morgen.aktuell');
@@ -23179,23 +23206,11 @@ async function morgenListeBauen(){
   const ueber = (t) => { const h = document.createElement('h3');
                          h.textContent = t; feld.appendChild(h); };
 
-  /* Woher die Zahlen stammen - und der Ausweg, doch frisch zu holen.
-     (Caspar_D, 20.08.2026: der rote Knopf greift auf die Lesezeichen-
-     Ernte zurueck, statt Suno dasselbe nochmal zu fragen.) */
-  if (v.quelle){
-    const q = document.createElement('div'); q.className = 'fussnote'; q.style.marginTop = '0';
-    if (v.quelle === 'ernte'){
-      const wann = (v.ernteVom || '').slice(11,16) || (v.ernteVom || '').slice(0,16);
-      /* Caspar_Ds Redaktion, 08.09.2026 (WOERTER.md: Datentransfer statt Ernte). */
-      q.append(t('morgen.quelle.ernte', { wann }));
-      const a = document.createElement('span'); a.className = 'rwer'; a.textContent = t('morgen.quelle.frisch_holen');
-      a.onclick = () => morgenAuf(true);
-      q.appendChild(a);
-    } else {
-      q.append(t('morgen.quelle.suno'));
-    }
-    feld.appendChild(q);
-  }
+  /* Woher die Zahlen stammen, stand hier bis 22.12.2026 als eigene Zeile („Daten-Basis: dein Lesezeichen-
+     Datentransfer von 22:37 Uhr …“ - in Weltzeit, eine Stunde falsch). Sie doppelte den Stand des Lesezeichens in der
+     Auswahl darunter (Caspar_D: Redundanz beseitigen). Geblieben ist der Ausweg, doch frisch zu holen: er steht bei
+     „Sunos oeffentliche Seiten“, denn genau die fragt er. */
+  morgenQuelle = v.quelle || null;
 
   if (v.neu){
     ueber(t('morgen.neu'));
@@ -23311,29 +23326,16 @@ async function morgenLzKopieren(k){
 
 /* Die Auswahlliste: was der Morgen alles tun soll. Drei Gruppen nach
    Zugang. 'aus' = gemerkte Abwahlen (localStorage). */
+/* DIE HAKEN DES MORGENLAUFS - je Schluessel genau einer, wie der Server die Schritte gruppiert (MORGEN_SCHRITTE).
+   pflicht: laeuft immer und bekommt keinen Kreis (Caspar_D, 22.12.2026: „muss immer an dastehen, wenn der Knopf
+   sowieso unabaenderlich gedrueckt ist?“). Klangraeume, Textvermessung, Geschichten-Raum, Pruefung und Aufraeumen haben
+   gar keinen Haken; sie stehen unter „Immer“. */
 const MORGEN_KREUZE = [
-  { gruppe: 'login',  schluessel: 'ernte',      pflicht: true, get name(){ return t('morgen.kreuz.ernte'); },
-    get text(){ return t('morgen.kreuz.ernte.text'); } },
-  { gruppe: 'public', schluessel: 'kommentare', get name(){ return t('morgen.kreuz.kommentare'); },
-    get text(){ return t('morgen.kreuz.kommentare.text'); } },
-  { gruppe: 'public', schluessel: 'medien',     get name(){ return t('morgen.kreuz.medien'); },
-    get text(){ return t('morgen.kreuz.medien.text'); } },
-  { gruppe: 'public', schluessel: 'nachbarn',   get name(){ return t('morgen.kreuz.nachbarn'); },
-    get text(){ return t('morgen.kreuz.nachbarn.text'); } },
-  { gruppe: 'lokal',  schluessel: 'katalog',    pflicht: true, get name(){ return t('morgen.kreuz.katalog'); },
-    get text(){ return t('morgen.kreuz.katalog.text'); } },
-  { gruppe: 'lokal',  schluessel: 'analyse',    get name(){ return t('morgen.kreuz.analyse'); },
-    get text(){ return t('morgen.kreuz.analyse.text'); } },
-  { gruppe: 'lokal',  schluessel: 'stems',      get name(){ return t('morgen.kreuz.stems'); },
-    get text(){ return t('morgen.kreuz.stems.text'); } },
-  { gruppe: 'lokal',  schluessel: 'whisper',    get name(){ return t('morgen.kreuz.whisper'); },
-    get text(){ return t('morgen.kreuz.whisper.text'); } },
-  { gruppe: 'lokal',  schluessel: 'musikstil',  get name(){ return t('morgen.kreuz.musikstil'); },
-    get text(){ return t('morgen.kreuz.musikstil.text'); } },
-  /* SUNOS TONART UND TEMPO (21.12.2026): eigene Gruppe, weil eigener Zugang - weder Lesezeichen noch oeffentlich.
-     Ohne Verbindung grau mit Grund (Hausregel: was nicht gilt, wird grau, nicht versteckt). */
-  { gruppe: 'suno',   schluessel: 'sunoanalyse', get name(){ return t('morgen.kreuz.sunoanalyse'); },
-    get text(){ return t('morgen.kreuz.sunoanalyse.text'); } },
+  { schluessel: 'ernte', pflicht: true },
+  { schluessel: 'sunoanalyse' },
+  { schluessel: 'kommentare' }, { schluessel: 'medien' }, { schluessel: 'nachbarn' },
+  { schluessel: 'katalog', pflicht: true },
+  { schluessel: 'bild' }, { schluessel: 'analyse' }, { schluessel: 'stems' }, { schluessel: 'whisper' }, { schluessel: 'musikstil' },
   /* Kein Archiv-Export hier. Der stand seit dem Plan vom August als
      Platzhalter "Bald:" in dieser Liste; Caspar_D, 09.09.2026: "nicht
      besonders sinnvoll, das in die Morgenroutine zu nehmen, die
@@ -23341,39 +23343,79 @@ const MORGEN_KREUZE = [
      auf Verlangen (bin/export.js, docs/BACKLOG.md "Archiv-Export"),
      kein taeglicher Schritt. */
 ];
+/* Woher die Zahlen des letzten Vergleichs stammen ('ernte' oder 'suno') - fuer den Ausweg „frisch holen“. */
+let morgenQuelle = null;
 function morgenAuswahlLesen(){
   try { return new Set(JSON.parse(localStorage.getItem('mysuno-morgen-aus') || '[]')); } catch (e) { return new Set(); }
 }
 async function morgenAuswahlBauen(){
   const el = $('morgenauswahl'); if (!el) return;
   const aus = morgenAuswahlLesen();
-  let ernte = { vorhanden: false };
-  try { ernte = await (await fetch('/api/morgen/ernte-stand', { cache: 'no-store' })).json(); } catch (e) {}
-  const ernteText = !ernte.vorhanden ? t('morgen.ernte.keine')
-    : ernte.minuten < 120 ? t('morgen.ernte.frisch', { n: ernte.minuten })
-    : ernte.minuten >= 1440
-      ? t('morgen.ernte.alt_t', { n: Math.round(ernte.minuten / 1440) })
-      : t('morgen.ernte.alt_h', { n: Math.round(ernte.minuten / 60) });
-  const gruppen = [
-    ['login',  t('morgen.gruppe.login'), ernteText + t('morgen.gruppe.login.zusatz')],
-    ['suno',   t('morgen.gruppe.suno'), ''],
-    ['public', t('morgen.gruppe.public'), t('morgen.gruppe.public.was')],
-    ['lokal',  t('morgen.gruppe.lokal'), t('morgen.gruppe.lokal.was')],
-  ];
-  /* Der Stand des eigenen Suno-Zugangs (bin/suno-zugang.js): verbunden seit …, nicht verbunden, oder beendet. */
-  let zg = { verbunden: false };
-  try { zg = await (await fetch('/api/suno-zugang', { cache: 'no-store' })).json(); } catch (e) {}
+  const holen = async (u, vor) => { try { return await (await fetch(u, { cache: 'no-store' })).json(); } catch (e) { return vor; } };
+  const [ernte, zg, dauern] = await Promise.all([
+    holen('/api/morgen/ernte-stand', { vorhanden: false }), holen('/api/suno-zugang', { verbunden: false }), holen('/api/morgen/dauern', {})]);
+  const h2 = $('morgenkasten').querySelector('h2'); if (h2) h2.style.display = 'none';
+  /* Dauer: Zahl und Einheit untrennbar (Caspar_D: „mich stoert die umgebrochene s“). Gemessen ist der gleitende
+     Mittelwert der letzten Laeufe; ein Schluessel ohne Messung bekommt keine Zahl. */
+  const dz = (ms) => ms < 60000 ? `${Math.max(1, Math.round(ms / 1000))}\u00a0s` : `${Math.round(ms / 60000)}\u00a0min`;
+  const gem = (k) => typeof dauern[k] === 'number' ? dz(dauern[k]) : '';
+  const d = (...teile) => { const x = teile.filter(Boolean).join(', '); return x ? ` <span class="d">· ${esc(x)}</span>` : ''; };
+  const jeTitel = (txt) => t('morgen.je_titel', { d: txt });
+  const kreuz = (k, inhalt, unter) => {
+    const def = MORGEN_KREUZE.find((x) => x.schluessel === k) || {};
+    const ohneZugang = k === 'sunoanalyse' && !zg.verbunden;
+    const art = def.pflicht ? 'pflicht' : ohneZugang ? 'bald' : '';
+    const kreis = def.pflicht ? '<span class="leer"></span>' : `<span class="pille ${!aus.has(k) ? 'an' : ''}"></span>`;
+    return `<div class="mzeile ${art}${unter ? ' unter' : ''}"${def.pflicht ? '' : ` data-k="${k}"`}>${kreis}<span>${inhalt}</span></div>`;
+  };
+  const grau = (txt) => `<div class="mgrau">${esc(txt)}</div>`;
+  const punkte = (...keys) => keys.map((k) => `<div class="mpunkt">${esc(t(k))}</div>`).join('');
+
+  /* Lesezeichen: wie frisch die juengste Ernte ist */
+  const ernteText = !ernte.vorhanden ? t('morgen.ernte.nie')
+    : ernte.minuten < 60 ? t('morgen.ernte.vor_min', { n: ernte.minuten })
+    : ernte.minuten < 1440 ? t('morgen.ernte.vor_h', { n: Math.round(ernte.minuten / 60) })
+    : t('morgen.ernte.vor_t', { n: Math.round(ernte.minuten / 1440) });
+  /* Suno-API: der Knopf steht hinter dem Namen (Caspar_D, 22.12.2026), dahinter ohne Umbruch die Dauer */
   const zgDatum = zg.verbundenAm ? new Date(zg.verbundenAm).toLocaleDateString(localeTag()) : '';
-  gruppen[1][2] = (zg.verbunden ? esc(t('morgen.suno.verbunden', { datum: zgDatum }))
-      : esc(zg.fehler || t('morgen.suno.nicht')))
-    + ` <button class="knopf" id="sunozugangknopf">${esc(t(zg.verbunden ? 'morgen.suno.trennen' : 'morgen.suno.verbinden'))}</button>`;
-  el.innerHTML = gruppen.map(([g, titel, status]) => `<div data-g="${g}"><div class="mkopf"><h3>${titel}</h3><div class="mstatus">${status}</div></div><div class="mkreuze">`
-    + MORGEN_KREUZE.filter(k => k.gruppe === g).map(k => {
-      const an = !aus.has(k.schluessel);
-      const ohneZugang = k.gruppe === 'suno' && !zg.verbunden;
-      const art = k.pflicht ? 'pflicht' : (k.bald || ohneZugang) ? 'bald' : '';
-      return `<div class="mkreuz ${art}" data-k="${k.schluessel}"><span class="pille ${an && !k.bald ? 'an' : ''}"></span><span><b>${k.name}</b> <small>${k.text}</small></span></div>`;
-    }).join('') + '</div></div>').join('');
+  const apiKnopf = ` <button class="knopf" id="sunozugangknopf">${esc(t(zg.verbunden ? 'morgen.suno.trennen' : 'morgen.suno.autorisieren'))}</button>`;
+  const apiStand = zg.verbunden ? t('morgen.suno.verbunden_seit', { datum: zgDatum }) : (zg.fehler || '');
+  /* Der Ausweg, die Zahlen doch frisch zu holen statt aus der Lesezeichen-Ernte (Caspar_D, 20.08.2026) */
+  const frisch = morgenQuelle === 'ernte' ? ` <span class="d">·</span> <span class="d rwer" id="morgenfrisch">${esc(t('morgen.quelle.frisch_holen'))}</span>` : '';
+
+  const links = `<div>
+    <h3>${esc(t('morgen.abschnitt.holen'))}</h3>
+    <div class="mblock">${kreuz('ernte', `<b>${esc(t('morgen.weg.lesezeichen'))}</b>${d(ernteText)}`)}
+      ${punkte('morgen.lz.titel', 'morgen.lz.beobachter', 'morgen.lz.verlauf', 'morgen.lz.zeitmarken')}</div>
+    <div class="mblock">${kreuz('sunoanalyse', `<b>${esc(t('morgen.weg.api'))}</b>${apiKnopf}${d(apiStand, gem('sunoanalyse'), t('morgen.hoechstens', { d: '15\u00a0min' }))}`)}
+      ${punkte('morgen.api.tonart', 'morgen.api.tempo', 'morgen.api.klang', 'morgen.api.stimme')}</div>
+    <div class="mblock"><div class="mzeile"><span class="leer"></span><span><b>${esc(t('morgen.weg.oeffentlich'))}</b>${d(t('morgen.weg.ohne'))}${frisch}</span></div>
+      ${kreuz('kommentare', esc(t('morgen.oe.kommentare')) + d(gem('kommentare')), true)}
+      ${kreuz('medien', esc(t('morgen.oe.medien')) + d(gem('medien')), true)}${grau(t('morgen.oe.medien.was'))}
+      ${kreuz('nachbarn', esc(t('morgen.oe.nachbarn')) + d(gem('nachbarn')), true)}${grau(t('morgen.oe.nachbarn.was'))}</div>
+  </div>`;
+  const immer = [['gesundheit', 'morgen.immer.gesundheit'], ['katalog', 'morgen.immer.katalog'], ['klangraum', 'morgen.immer.klangraum'],
+    ['textanalyse', 'morgen.immer.textanalyse'], ['aufraeumen', 'morgen.immer.aufraeumen'], ['geschichten', 'morgen.immer.geschichten']]
+    .map(([k, s]) => {
+      const zus = k === 'geschichten' ? ' ' + t('morgen.immer.geschichten.modell') : '';
+      const z = gem(k);
+      /* der lange Geschichten-Raum steht zuletzt und darf in sich umbrechen, sonst bliebe eine fast leere Zeile */
+      return k === 'geschichten' ? `${esc(t(s))} <span class="d" style="white-space:normal">${esc(zus.trim())}${z ? ' ' + z : ''}</span>`
+        : `<span>${esc(t(s))}${z ? ` <span class="d">${z}</span>` : ''}</span>`;
+    }).join(' · ');
+  const rechts = `<div>
+    <h3>${esc(t('morgen.abschnitt.rechner'))}</h3>
+    <div class="mblock">${kreuz('bild', `<b>${esc(t('morgen.re.bild'))}</b>${d(gem('bild'))}`)}${grau(t('morgen.re.bild.was'))}</div>
+    <div class="mblock">${kreuz('analyse', `<b>${esc(t('morgen.re.analyse'))}</b>${d(gem('analyse'))}`)}${grau(t('morgen.re.analyse.was'))}</div>
+    <div class="mblock">${kreuz('stems', `<b>${esc(t('morgen.re.stems'))}</b>${d(jeTitel('4\u00a0min') + '*')}`)}${grau(t('morgen.re.stems.was'))}</div>
+    <div class="mblock">${kreuz('whisper', `<b>${esc(t('morgen.re.whisper'))}</b>${d(jeTitel('3\u00a0min') + '*')}`)}${grau(t('morgen.re.whisper.was'))}</div>
+    <div class="mblock">${kreuz('musikstil', `<b>${esc(t('morgen.re.musikstil'))}</b>${d(jeTitel('8\u00a0s'))}`)}${grau(t('morgen.re.musikstil.was'))}</div>
+    <h3>${esc(t('morgen.abschnitt.immer'))}</h3>
+    <div class="mimmer">${immer}</div>
+    <div class="mstern">${esc(t('morgen.stern'))}</div>
+  </div>`;
+  el.innerHTML = links + rechts;
+  const fr = $('morgenfrisch'); if (fr) fr.onclick = () => morgenAuf(true);
   const zk = $('sunozugangknopf');
   if (zk) zk.onclick = async (ev) => {
     ev.stopPropagation(); zk.disabled = true;
@@ -23387,8 +23429,8 @@ async function morgenAuswahlBauen(){
     } catch (e){ zk.textContent = t('morgen.suno.schief', { fehler: e.message }); }
     finally { zk.disabled = false; }
   };
-  el.querySelectorAll('.mkreuz').forEach(z => {
-    if (z.classList.contains('pflicht') || z.classList.contains('bald')) return;
+  el.querySelectorAll('.mzeile[data-k]').forEach(z => {
+    if (z.classList.contains('bald')) return;
     z.onclick = () => {
       const k = z.dataset.k, p2 = z.querySelector('.pille');
       if (aus.has(k)) aus.delete(k); else aus.add(k);
@@ -23408,7 +23450,7 @@ async function morgenUebernehmen(){
   $('morgentext').textContent = t('morgen.start');
   const h2s = $('morgenkasten').querySelector('h2');
   h2s.removeAttribute('data-i18n');
-  h2s.textContent = t('morgen.nachziehen');
+  h2s.textContent = t('morgen.nachziehen'); h2s.style.display = '';
   $('morgenknopf').classList.add('laeuft');
   /* ABGEWAEHLT IST, WAS DIE KREUZE SAGEN (28.10.2026). Hier stand eine zweite Liste, die von Hand mitgezogen werden
      musste - und 'stems' fehlte darin: das Kreuz „Instrumentspuren" liess sich abwaehlen, der Schritt lief trotzdem.

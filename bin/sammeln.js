@@ -124,6 +124,11 @@ function juengsteErnte(){
   const songs = new Map();
   let kopf = null, gesamt = null;
   let ernteVom = null;
+  /* ORTSZEIT, NICHT WELTZEIT (22.12.2026): ernteVom ist ein ISO-Stempel in UTC; abgeschnitten stand dort 22:37, wo
+     es 23:37 war. */
+  const ortszeit = (iso) => { const d = new Date(iso); if (isNaN(d)) return String(iso).slice(0, 16);
+    const z = (n) => String(n).padStart(2, '0');
+    return `${d.getFullYear()}-${z(d.getMonth() + 1)}-${z(d.getDate())} ${z(d.getHours())}:${z(d.getMinutes())}`; };
 
   if (ausRoh){
     const f = juengsteErnte();
@@ -142,7 +147,7 @@ function juengsteErnte(){
       for (const z of b.offen)   console.log('  ' + T('Suno lieferte ein Zeichen kaputt, keine saubere Kopie: {z}', { z })); }
     for (const c of (j.alle || j.clips || j.songs || [])) if (c && c.id) songs.set(c.id, c);
     console.log(T('Verwerte deine Lesezeichen-Ernte statt Suno neu zu fragen.'));
-    console.log(`  ${path.basename(f)}${ernteVom ? '  ' + T('(geholt {wann})', { wann: ernteVom.slice(0,16).replace('T',' ') }) : ''}`);
+    console.log(`  ${path.basename(f)}${ernteVom ? '  ' + T('(geholt {wann})', { wann: ortszeit(ernteVom) }) : ''}`);
     console.log('  ' + T('{n} öffentliche Songs. (Die privaten stecken in der privat-Ernte', { n: songs.size }));
     console.log('   ' + T('daneben und fließen beim Übernehmen mit ein.)') + '\n');
   }

@@ -39,14 +39,24 @@
    "was": "Ищет в папке загрузок аудиофайлы, полученные в Suno через «Unlock & Download»; кто хранит загрузки в другом месте, один раз указывает папку вручную: node bin/uebernehmen.js --ordner <папка> --tun, после чего KlangTresor знает это место и просматривает его при каждом прогоне. Узнаёт песню по подписи Suno в заголовке файла, а не по имени, и кладёт MP3 и WAV к их песне в архив; каждая копия проверяется по размеру и подписи. То, что уже есть в архиве, не имеет подписи, не относится ни к одной песне каталога или имеет другой формат (M4A), остаётся на месте; причина — в журнале. Если у песен каталога нет аудиофайла, а в папках ничего не нашлось, в журнале указано, где искали."
   }
  },
- "medien-laden": {
+ "medien-holen": {
   "en": {
-   "name": "Load media (MP3, title pictures, moving pictures), compute depth maps and find faces",
-   "was": "Fetches missing audio and visual data for all songs in the catalogue: title picture, moving picture, plus your profile picture and the album pictures. MP3 is on the list too but has not arrived since 03.09.2026, because Suno blocks the addresses. Then every song without a tile gets its picture for the works overview, and every title picture without colours yields the colours for the KlangTresor interface, written to the catalogue. Finally every new title picture gets its depth map (for the spatial effects), and title pictures and avatars are searched for faces and lettering, so foam and poster place the pictures well in their cells."
+   "name": "Load media (MP3, title pictures, moving pictures, avatars)",
+   "was": "Fetches missing audio and picture data for all songs in the catalogue: title picture, moving picture, plus your profile picture, the album pictures and the avatars of people who reacted to your songs. MP3 is on the list too but has not arrived since 03.09.2026, because Suno blocks the addresses. What is derived from the pictures is done by the next step, “Determine picture features”."
   },
   "ru": {
-   "name": "Загрузить медиа (MP3, титульные картинки, видеообложки), рассчитать карты глубины и найти лица",
-   "was": "Подгружает для всех песен каталога недостающие аудио- и видеоданные: титульную картинку, видеообложку, а также твой аватар и обложки альбомов. MP3 тоже в списке, но с 03.09.2026 не приходит, потому что Suno блокирует адреса. Затем для каждой песни без плитки создаётся картинка для обзора работ, а из каждой титульной картинки без цветов извлекаются цвета для интерфейса KlangTresor и записываются в каталог. Наконец, каждая новая титульная картинка получает карту глубины (для пространственных эффектов), а в титульных картинках и аватарах ищутся лица и надписи, чтобы пена и плакат правильно размещали изображения в ячейках."
+   "name": "Загрузить медиа (MP3, титульные картинки, видеообложки, аватары)",
+   "was": "Подгружает для всех песен каталога недостающие аудио- и графические данные: титульную картинку, видеообложку, а также твой аватар, обложки альбомов и аватары людей, отреагировавших на твои песни. MP3 тоже в списке, но с 03.09.2026 не приходит, потому что Suno блокирует адреса. То, что извлекается из картинок, делает следующий шаг «Определить признаки изображений»."
+  }
+ },
+ "bildmerkmale": {
+  "en": {
+   "name": "Determine picture features — tiles, depth maps, faces, lettering, colours",
+   "was": "Computes on this machine what follows from the pictures: every song without a tile gets its picture for the works overview; every new title picture gets its depth map for the spatial effects (model Depth Anything V2); title pictures and avatars are searched for faces (SCRFD-500M) and lettering (PP-OCRv3), so foam and poster place the pictures well in their cells; every title picture without colours yields the colours for the interface. A missing model does not hold up the other parts."
+  },
+  "ru": {
+   "name": "Определить признаки изображений — плитки, карты глубины, лица, надписи, цвета",
+   "was": "Рассчитывает на этом компьютере то, что следует из картинок: для каждой песни без плитки создаётся картинка для обзора работ; каждая новая титульная картинка получает карту глубины для пространственных эффектов (модель Depth Anything V2); в титульных картинках и аватарах ищутся лица (SCRFD-500M) и надписи (PP-OCRv3), чтобы пена и плакат правильно размещали изображения в ячейках; из каждой титульной картинки без цветов извлекаются цвета для интерфейса. Отсутствующая модель не задерживает остальные части."
   }
  },
  "analyse-rechnen": {

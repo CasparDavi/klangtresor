@@ -97,6 +97,13 @@ const TEST = (() => {
   const i = process.argv.indexOf('--test');
   return i >= 0 && process.argv[i + 1] ? ['--test', process.argv[i + 1]] : [];
 })();
+/* --teil laden | bild (Caspar_D, 22.12.2026: „Tiefenkarten gehoeren zur Datenanalyse und nicht zum Holen“). Der
+   Morgenlauf ruft beide Haelften als eigene Schritte: „Medien“ holt, „Bildmerkmale“ ermittelt auf diesem Rechner.
+   Ohne --teil laeuft alles wie bisher (Einrichtung). Die Reihenfolge der Liste bleibt in Kraft - die Kacheln vor
+   den Tiefenkarten, die Avatare (geholt) vor den Gesichtern, die auch in ihnen sucht. */
+const TEIL = (() => { const i = process.argv.indexOf('--teil'); return i >= 0 ? process.argv[i + 1] : null; })();
+const TEIL_DATEIEN = { laden: ['aufbereiten.js', 'laden.js', 'avatare.js'], bild: ['kacheln.js', 'tiefenkarten.js', 'gesichter.js', 'farben.js'] };
+if (TEIL && !TEIL_DATEIEN[TEIL]) { console.error(`--teil kennt nur: ${Object.keys(TEIL_DATEIEN).join(', ')}`); process.exit(2); }
 const SCHRITTE = [
   ...(nurMedien ? [] : [['aufbereiten.js', [], T('Katalog aus den Rohdaten')]]),
   /* --test N wird durchgereicht: fuer Probelaeufe einer frischen
@@ -117,7 +124,7 @@ const SCHRITTE = [
   /* Hier stand bis 28.10.2026 feder.js --nur-modell: das Zeichenmodell fuers Skizzenbuch still nachholen. Seit der
      Regel „alles in der Einrichtung, nichts hinterher" holt es nur die Einrichtung oder der Tab „System". */
   ['farben.js',      [],        T('Farbpaletten aus den Covern')],
-];
+].filter(([datei]) => !TEIL || TEIL_DATEIEN[TEIL].includes(datei));
 
 const start = Date.now();
 const rot = [];
