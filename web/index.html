@@ -23352,8 +23352,9 @@ async function morgenAuswahlBauen(){
   const el = $('morgenauswahl'); if (!el) return;
   const aus = morgenAuswahlLesen();
   const holen = async (u, vor) => { try { return await (await fetch(u, { cache: 'no-store' })).json(); } catch (e) { return vor; } };
-  const [ernte, zg, dauern] = await Promise.all([
-    holen('/api/morgen/ernte-stand', { vorhanden: false }), holen('/api/suno-zugang', { verbunden: false }), holen('/api/morgen/dauern', {})]);
+  const [ernte, zg, dauern, wm] = await Promise.all([
+    holen('/api/morgen/ernte-stand', { vorhanden: false }), holen('/api/suno-zugang', { verbunden: false }), holen('/api/morgen/dauern', {}),
+    holen('/api/morgen/whisper-modell', { name: null })]);
   const h2 = $('morgenkasten').querySelector('h2'); if (h2) h2.style.display = 'none';
   /* Dauer: Zahl und Einheit untrennbar (Caspar_D: „mich stoert die umgebrochene s“). Gemessen ist der gleitende
      Mittelwert der letzten Laeufe; ein Schluessel ohne Messung bekommt keine Zahl. */
@@ -23408,7 +23409,7 @@ async function morgenAuswahlBauen(){
     <div class="mblock">${kreuz('bild', `<b>${esc(t('morgen.re.bild'))}</b>${d(gem('bild'))}`)}${grau(t('morgen.re.bild.was'))}</div>
     <div class="mblock">${kreuz('analyse', `<b>${esc(t('morgen.re.analyse'))}</b>${d(gem('analyse'))}`)}${grau(t('morgen.re.analyse.was'))}</div>
     <div class="mblock">${kreuz('stems', `<b>${esc(t('morgen.re.stems'))}</b>${d(jeTitel('4\u00a0min') + '*')}`)}${grau(t('morgen.re.stems.was'))}</div>
-    <div class="mblock">${kreuz('whisper', `<b>${esc(t('morgen.re.whisper'))}</b>${d(jeTitel('3\u00a0min') + '*')}`)}${grau(t('morgen.re.whisper.was'))}</div>
+    <div class="mblock">${kreuz('whisper', `<b>${esc(t('morgen.re.whisper'))}</b>${d(jeTitel('3\u00a0min') + '*')}`)}${grau(t('morgen.re.whisper.was', { modell: wm.name ? 'Whisper ' + wm.name : t('morgen.re.whisper.fehlt') }))}</div>
     <div class="mblock">${kreuz('musikstil', `<b>${esc(t('morgen.re.musikstil'))}</b>${d(jeTitel('8\u00a0s'))}`)}${grau(t('morgen.re.musikstil.was'))}</div>
     <h3>${esc(t('morgen.abschnitt.immer'))}</h3>
     <div class="mimmer">${immer}</div>

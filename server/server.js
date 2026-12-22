@@ -2729,6 +2729,13 @@ const server = http.createServer({ requestTimeout: 0 }, (req, res) => {
     for (const k of luecke) delete r[k];
     return jsonAntwort(res, r);
   }
+  /* WELCHES WHISPER-MODELL DIESER RECHNER HAT (Caspar_D, 22.12.2026: Namen vom Rechner ablesen) - dieselbe Suche wie
+     bin/whisper.js (large-v3, sonst large-v3-turbo oder medium); null, wenn keins liegt. */
+  if (p === '/api/morgen/whisper-modell') {
+    let name = null;
+    try { const m = require('../bin/whisper.js').wo().modell; if (m) name = path.basename(m).replace(/^ggml-|\.bin$/g, ''); } catch (e) {}
+    return jsonAntwort(res, { name });
+  }
   if (p === '/api/morgen/ernte-stand') {
     /* jeGeliefert: war das Lesezeichen schon einmal da? Nachgesehen an Daten, die NUR mit Anmeldung zu haben
        sind (Caspar_D, 24.10.2026: „kann man nicht einfach schauen, ob typische Daten im Archiv liegen"):
